@@ -143,3 +143,50 @@ Each issue says where it is, why it matters, what the presenter currently does a
   Quest at all; the warning may not fire in the failing setup, where the frames kept arriving.
 - **Proposed:** a short run on the Varjo before the next recordings, comparing the dropped frames with the first run.
 - **Status:** open (needs the Varjo test).
+
+### 12. Quest 3: the input switches between hand tracking and the controllers, and presses are lost
+- **Where:** `src/vr.js` (select events and gamepad polling), the Quest's own settings.
+- **Problem (1 December 2026, DBL01 and DBL02, Quest 3 over Link, set A):** `session.json` notes 287 and 434 changes of
+  the input sources, between the Touch Plus controllers (`meta-quest-touch-plus`), hand tracking (`generic-hand-select`)
+  and none. In DBL01's first 3-back block the sources changed 178 times and there was no input for 64 s of 150. Hit rate by
+  the source at each target's onset: DBL01 86 % (67/78) on the controllers, 27 % (9/33) on hands; DBL02 43 % (19/44) and
+  30 % (23/76). DBL02's first two blocks had 1 hit in 40 targets (0/20 in the 3-back); their later blocks ranged from 100 %
+  (a 1-back) to 20 % (a 2-back), so the input explains part of it, not all. The 91 and 48 presses all came as
+  button 0 of one hand.
+- **Now:** every select or button-0 edge of any source is a response; the source changes are only noted.
+- **Proposed:** turn hand tracking off on the Quest (Settings, Movement tracking) for the sessions; have the control page
+  warn when the sources change during a block, and log the source of each press in `nback_log.csv`.
+- **Status:** open.
+
+### 13. The eye tracker's phone was about 30 s behind the lab's clock
+- **Where:** the lab procedure (the Neon Companion phone's time); `clock_offset.csv` (issue 10) covers only the page and
+  the server.
+- **Problem (1 December 2026, DBL01 and DBL02):** the Neon's gaze follows the gaze check's nine dots 26.8 and 27.0 s
+  before the run file's times; the page was about 3 s behind the server (`clock_offset.csv`, 3.2 and 3.0 s), so the
+  phone was about 30 s behind the lab in both sessions. cwtool searched only ±20 s for the gaze check, so its first
+  alignment and gaze check were wrong (cwtool open issues 61, 67); with a wider search the dots are found and the
+  gaze is 3.3° (DBL01) and 9.5° (DBL02, almost all vertical) off before the session's offset is applied. The
+  participants followed the dots.
+- **Now:** nothing checks the phone's time; the presenter cannot see it.
+- **Proposed:** set the phone (and the lab computer) to network time before each session and compare them by eye; the
+  gaze check stays the measure of the difference. Neon's own offset correction in the Companion app before the session
+  would also shrink the gaze offset.
+- **Status:** open.
+
+### 14. In VR the session's display is always the Varjo XR-4's
+- **Where:** `src/vr.js` (`VR_DISPLAY`: vfov 105°, field 120° × 105°, source "cwtool Varjo XR-4 profile").
+- **Problem (1 December 2026):** the Quest 3 sessions were saved with the Varjo's field, so the nominal gaze-circle and
+  field luminance in `visual_log.csv` (`Y_gaze`, `Y_field`) and the `gaze_circle_radius_deg` in `session.json` assume
+  the Varjo's optics. The Quest 3 shows about 110° × 96° per eye (cwtool `devices/quest.py`).
+- **Proposed:** a display profile per headset, chosen on the control page (or from the WebXR projection matrices, which
+  give the real field), saved in `session.json`. Recompute the two pilots' nominal values from their logs if needed.
+- **Status:** open.
+
+### 15. Session procedure: the wearer, the practice
+- **Where:** the lab procedure; `session.json`.
+- **Problem (1 December 2026, DBL01 and DBL02):** (1) both Neon recordings name the same wearer, a person's name rather
+  than the participant ID. (2) The control page has an n-back practice, but `session.json` does not say whether it was
+  run; both participants did worst in their first block. (The Neon seemed to stop 20–25 s before the end; with the
+  phone's clock about 27 s behind the page's (issue 13) it stopped 6.5 s and 1.8 s after the end.)
+- **Proposed:** a Neon wearer per participant ID; record the practice's scores (or its absence) in `session.json`.
+- **Status:** open.
