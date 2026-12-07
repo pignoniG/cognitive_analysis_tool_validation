@@ -60,20 +60,21 @@ const round = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n;
 
 /**
  * The calibration as it was played, for the run file in the calibration presenter's format (so cwtool's *Load
- * sequence…* reads it). Feed it every closed visual step; `csv()` gives the file so far, rewritten as steps close so
+ * sequence…* reads it). With `type` "gaze_check" it is the second gaze check, at the end of the session, in a run file
+ * of its own: the same format, only gaze rows. Feed it every closed visual step; `csv()` gives the file so far, rewritten as steps close so
  * a crash loses only the running one. A step cut by a pause is one row, from its first onset to its last end.
  */
 export class CalibrationRun {
   /** `info`: the plan's `pre.calibration`; `env`: the meta lines that depend on the browser and the display. */
-  constructor(info, { participant, mode, runId, tool }, env = {}) {
-    Object.assign(this, { info, participant, mode, runId, tool, env });
+  constructor(info, { participant, mode, runId, tool, type = "calibration" }, env = {}) {
+    Object.assign(this, { info, participant, mode, runId, tool, env, type });
     this.rows = new Map();
   }
 
   /** A visual step closed: `why` is "next", "pause" or "end". Returns true when it changed the file. */
   step(step, startMs, endMs, why) {
-    if (step.type !== "calibration") return false;
-    if (step.step === 1) return false;                                     // the lead-in is not a row
+    if (step.type !== this.type) return false;
+    if (this.type === "calibration" && step.step === 1) return false;     // the lead-in is not a row
     const row = this.rows.get(step.step);
     if (row) Object.assign(row, { end: endMs, why });
     else this.rows.set(step.step, { step, onset: startMs, end: endMs, why });
@@ -88,7 +89,7 @@ export class CalibrationRun {
     const first = list[0].onset;
     const rows = list.map(({ step, onset, end, why }) => ({
       time: (onset - first) / 1000, duration: (end - onset) / 1000, rgb: step.field, label: step.colour,
-      index: step.step - 1, source_index: step.source >= 0 ? step.source + 1 : "", planned_start_s: step.start - info.firstStepStart,
+      index: this.type === "calibration" ? step.step - 1 : step.step, source_index: step.source >= 0 ? step.source + 1 : "", planned_start_s: step.start - info.firstStepStart,
       planned_duration_s: step.duration, onset_unix_ms: onset, Y: eckertY(step.field), completed: why === "next", gaze: step.gaze ?? null,
       phase: step.gaze || step.cue ? "gaze" : "light",
     }));
@@ -99,13 +100,14 @@ export class CalibrationRun {
     const meta = {
       tool: this.tool, run_id: this.runId, participant: this.participant, mode: this.mode,
       status: complete ? "completed" : final ? "incomplete" : "running",
-      sequence_name: sequenceName().name, order: "scrambled, seeded by participant", seed: this.participant,
-      keep_neighbours_apart: true,
+      ...(this.type === "calibration"
+        ? { sequence_name: sequenceName().name, order: "scrambled, seeded by participant", seed: this.participant, keep_neighbours_apart: true }
+        : { sequence_name: "gaze check at the end of the session (after the last block)", order: "fixed" }),
       started_iso: new Date(first).toISOString(), sequence_start_unix_ms: first.toFixed(3),
       planned_total_s: calibrationLength(info.steps) + (info.cueSeconds ?? 0) + gazeCount * (info.gazeSeconds ?? 0),
       actual_total_s: ((last.end - first) / 1000).toFixed(3),
       lead_in_s: info.leadIn, lead_in_rgb: Array(3).fill(info.leadGray).join(" "), waited_for_start_signal: false,
-      fixation_point: "shown during the sequence (gray 128, 0.3 deg), unlike the standalone presenter",
+      fixation_point: "not shown (only the gaze check's points), as in the standalone presenter",
       gaze_check: gazeCount > 0, gaze_step_s: gazeCount ? info.gazeSeconds : "",
       gaze_cue: cueCount ? `${GAZE_CHECK.cueHz} Hz tone, ${GAZE_CHECK.cueLength} s, then ${info.cueSeconds} s of gray before the first point${this.cueMissed ? " (the tone could not be played)" : ""}` : "",
       gaze_grid: !gazeCount ? "" : info.gaze[0].x !== undefined ? `±${GAZE_CHECK.screenShare} of the screen from its centre`

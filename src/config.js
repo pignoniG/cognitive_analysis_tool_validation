@@ -5,11 +5,11 @@ export const APP_VERSION = "0.1.0";
 export const SESSION = {
   baseline: 90,         // rest before the first instruction: about 30 s for the pupil to recover from the calibration's last step, then 60 s of reference
   instruction: 10,      // spoken instruction before each block
-  block: 150,           // one n-back block
+  block: 210,           // one n-back block: the 60 s gray reference and five 30 s field steps
   rest: 20,             // between a block and the next instruction
   finalRest: 60,
-  levels: [1, 2, 3],    // n of the n-back (no 0-back: the rests are the low-load reference)
-  rounds: 2,            // each round is one permutation of the levels
+  levels: [0, 1, 2],    // n of the n-back
+  rounds: 2,            // two halves, each one permutation of the levels: every level twice, once per half
 };
 
 // The calibration is the calibration presenter's default sequence (docs/calibration-tool of cwtool), played at the start
@@ -43,54 +43,37 @@ export const CALIBRATION = {
 
 // The n-back practice, a separate part of the page done before the recording (outside the headset): each level
 // once with a feedback sound on every press.
+// The design has no practice (the instruction before each block is enough); the page keeps it for rehearsing the task.
 export const PRACTICE = {
-  levels: [1, 2, 3],
+  levels: [0, 1, 2],
   items: 20,            // per level (50 s)
   instruction: 10,
   end: 5,               // s after the last block
-  lures: 2,             // per 2- and 3-back block
+  lures: 2,             // per 1- and 2-back block
 };
 
 export const NBACK = {
-  soa: 2.5,             // one digit every 2.5 s, so 60 items per block
+  soa: 2.5,             // one digit every 2.5 s, so 84 items per block
   digits: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  targetShare: 1 / 3,   // 20 targets in 60 items
-  lures: 6,             // per 2- and 3-back block: the digit n-1 or n+1 back, not n
+  targetShare: 1 / 3,   // 28 targets in 84 items, at every level
+  lures: 8,             // per 1- and 2-back block (about one item in ten): the digit n-1 or n+1 back, not n (for 1-back, 2 back); none in 0-back
   maxTargetRun: 2,      // no more than two targets in a row
 };
 
+// The visual sequence (Group Fields): each block is a 60 s gray reference step, at a seeded position among five 30 s
+// field steps. A load level gets one grayscale block (five of the eight gray levels) and one colour block (the set's
+// gray and four hues at its luminance); the colour sets are dim (gray 76) and bright (gray 182), each once, the third
+// colour block either. Everything outside the blocks (baseline, instructions, rests, gaze check, final rest) is gray 128.
 export const VISUAL = {
-  segment: [24, 36],    // segment lengths, drawn uniformly, then scaled to fill the session exactly
-  balanceTolerance: 0.25, // each segment type's time in each load state within ±25 % of an even split
-  maxAttempts: 50,
-  // every segment type the generator can make, and the two sets a participant is given (chosen on the control page):
-  // A, solid colours: the constant field as the reference, gray steps, equal-luminance colours; B, circle size: the
-  // constant field and a fixed-luminance circle of varying diameter. Natural scenes are in both.
-  types: ["constant", "steps", "target_luminance", "target_size", "colour", "scenes"],
-  sets: {
-    A: { label: "Solid colours", types: ["constant", "steps", "colour", "scenes"] },
-    B: { label: "Circle size", types: ["constant", "target_size", "scenes"] },
-  },
-  defaultSet: "A",
-
-  constant: { level: 128 },
-  steps: { duration: [5, 10], levels: [0, 36, 73, 109, 146, 182, 219, 255] },
-  target: {
-    duration: [5, 7],
-    backgrounds: { dark: 36, bright: 182 },
-    // target luminance segments: the target's gray levels on each background (never the background itself)
-    levels: { dark: [0, 109, 182, 255], bright: [0, 36, 109, 255] },
-    diameter: 16,
-    // target size segments: a fixed target luminance per background, and the diameters
-    sizeLevel: { dark: 255, bright: 0 },
-    sizes: [4, 8, 16, 24, 32],
-  },
-  colour: { duration: 6, sets: ["dim", "bright"] },
-  // the panoramas (assets/scenes/manifest.json): a night park, a warehouse, an overcast square, a sunny meadow
-  scenes: { duration: 7.5, ids: ["night", "indoor", "overcast", "bright"] },
+  idle: 128,
+  reference: { level: 128, duration: 60, settle: 30 },   // only the second half of the reference is analysed
+  step: { duration: 30, settle: 10, count: 5 },          // the first 10 s of a field step are left out
+  grays: [0, 36, 73, 109, 146, 182, 219, 255],           // the calibration's gray levels (Eckert et al. 2022)
+  colour: { sets: ["dim", "bright"], hues: ["red", "green", "blue", "yellow", "cyan", "magenta"], perBlock: 4 },
+  // the panoramas of Group Scenes (assets/scenes/manifest.json), not used by the Fields sequence
+  scenes: { ids: ["night", "indoor", "overcast", "bright"] },
 };
 
-export const FIXATION = { diameter: 0.3, outline: 0.08, fill: [128, 128, 128], stroke: [0, 0, 0] };
 // The gaze check at the start of the calibration, right after the lead-in (as the calibration presenter's): the fixation point, larger and with a
 // white centre, through 9 places on the lead-in gray, the centre first; a place is a direction from the eye, at most
 // azDeg × elDeg at the grid's edges (less on a monitor too small for it). The run file logs each place, so cwtool can
@@ -100,7 +83,8 @@ export const GAZE_CHECK = {
   points: [[0, 0], [-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]],   // u right, v down
   // in the headset the grid's edges are azDeg and elDeg from straight ahead, fixed to the head; on a monitor they are
   // screenShare of the screen from its centre, as in the calibration presenter (its GAZE_SCREEN)
-  seconds: 3, azDeg: 15, elDeg: 12, screenShare: 0.35, diameter: 1.6, centre: [255, 255, 255],
+  seconds: 3, azDeg: 15, elDeg: 12, screenShare: 0.35, diameter: 1.6, ring: 0.43, centre: [255, 255, 255], stroke: [0, 0, 0],
+  atEnd: true,          // the second check, after the last block (before the final rest)
   // Before the first place: a short tone to call the participant's attention, then cueSeconds of gray with no point, so the
   // pupil's response to the sound is over before the places (and long before the light steps, which the fits use).
   cueSeconds: 1, cueHz: 880, cueLength: 0.2,

@@ -56,7 +56,8 @@ export async function createVR({ emit }) {
   let lastPress = -Infinity;
   // which layer three.js draws into (xrcompat.js), and what the session says about the view, frame by frame
   let renderPath = null, view = viewCounter();
-  const sources = () => [...(session?.inputSources ?? [])].map((x) => ({ hand: x.handedness, ray: x.targetRayMode,
+  // `tracked_hand`: a hand seen by hand tracking rather than a controller (hand tracking should be off: a pinch is a press)
+  const sources = () => [...(session?.inputSources ?? [])].map((x) => ({ hand: x.handedness, ray: x.targetRayMode, tracked_hand: !!x.hand,
     profile: x.profiles?.[0] ?? null, gamepad: !!x.gamepad, buttons: x.gamepad?.buttons.length ?? 0 }));
   const bump = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
   /** Put what the session lists and counts now into the display's record (session.json) and tell the control page. */
@@ -67,7 +68,7 @@ export async function createVR({ emit }) {
   const respond = (t, counter, hand) => {
     input[counter]++;
     bump(input.by_hand, `${hand || "?"} ${counter === "select_events" ? "select" : "gamepad"}`);
-    if (t - lastPress >= 150) { lastPress = t; presenter.press(t); }
+    if (t - lastPress >= 150) { lastPress = t; presenter.press(t, `trigger ${hand || "?"}`); }
     report();
   };
   const pollTrigger = (t) => {

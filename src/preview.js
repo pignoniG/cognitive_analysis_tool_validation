@@ -1,7 +1,7 @@
-// Session preview: what a participant ID generates (load phases, visual timeline, n-back blocks), drawn into the
-// control page. `makePlan` builds the plan the stimulus window runs; `renderPreview` draws it.
+// Session preview: what a participant code generates (load phases, the visual sequence in the blocks, n-back blocks),
+// drawn into the control page. `makePlan` builds the plan the stimulus window runs; `renderPreview` draws it.
 
-import { VISUAL } from "./config.js";
+import { SESSION } from "./config.js";
 import { totalDuration } from "./load.js";
 
 export { makePlan } from "./plan.js";
@@ -11,13 +11,13 @@ const SVG = "http://www.w3.org/2000/svg";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const TYPE_NAMES = {
-  constant: "Constant", steps: "Gray steps", target_luminance: "Target luminance", target_size: "Target size",
-  colour: "Equal-luminance colour", scenes: "Natural scenes", calibration: "Calibration", practice: "Practice",
+  constant: "Gray 128", reference: "Gray reference", gray: "Gray step", colour: "Equal-luminance colour", gaze_check: "Gaze check",
+  scenes: "Natural scenes", calibration: "Calibration", practice: "Practice",
 };
-const TYPE_COLOURS = {
-  constant: "#9aa1b2", steps: "#E6643B", target_luminance: "#96D35F", target_size: "#3d8b6e", colour: "#7b61c9", scenes: "#2f7fb8", calibration: "#c9a227", practice: "#8a8f9e",
-};
-const STATE_VAR = { rest: "--rest", "1-back": "--l1", "2-back": "--l2", "3-back": "--l3" };
+// the condition row: a block's kind, and the parts outside the blocks
+const KIND_COLOURS = { grayscale: "#9aa1b2", dim: "#5b4a9e", bright: "#b9a6f0", calibration: "#c9a227", gaze_check: "#2f7fb8" };
+const KIND_NAMES = { grayscale: "Grayscale block", dim: "Colour block, dim set", bright: "Colour block, bright set", calibration: "Calibration", gaze_check: "Gaze check" };
+const STATE_VAR = { rest: "--rest", "0-back": "--l0", "1-back": "--l1", "2-back": "--l2" };
 const rgb = (c) => `rgb(${c.join(",")})`;
 const mmss = (t) => { const s = Math.round(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -31,19 +31,17 @@ const tip = (node, text) => { el("title", {}, node).textContent = text; return n
 
 /** A one-line summary of a plan. */
 export function describePlan(plan) {
-  const { phases, visual, maxDiameter, pre } = plan;
-  const dropped = VISUAL.target.sizes.filter((s) => maxDiameter !== null && s > maxDiameter);
+  const { phases, visual, pre } = plan;
   const session = totalDuration(phases) - pre.duration;
+  const kinds = visual.blocks.map((b) => (b.kind === "grayscale" ? "gray" : b.set)).join(", ");
   return `${mmss(totalDuration(phases))} min` + (pre.calibration ? ` (calibration ${mmss(pre.duration)}, then the session ${mmss(session)})` : "") +
-    `, visual set ${plan.options.set}: ${visual.segments.length} segments, ${visual.segments.reduce((n, s) => n + s.steps.length, 0)} steps ` +
-    `(generator attempt ${visual.attempt + 1}, largest deviation ${Math.round(visual.balance.cost * 100)} %).` +
-    (dropped.length ? ` Sizes ${dropped.join("°, ")}° do not fit and are left out.` : "");
+    `: ${visual.blocks.length} blocks, levels ${visual.blocks.map((b) => b.level).join(", ")}; visual ${kinds}.`;
 }
 
 /** Draw `plan`; `onStep(step)` is called when a step of the timeline is clicked. */
 export function renderPreview(plan, { onStep } = {}) {
   drawTimeline(plan.phases, plan.visual, onStep);
-  drawBalance(plan.visual.balance);
+  drawSchedule(plan.visual.blocks, plan.blocks);
   drawBlocks(plan.blocks);
 }
 
@@ -77,49 +75,44 @@ function drawTimeline(phases, visual, onStep) {
     }
   }
 
-  const defs = el("defs", {}, svg);
-  const pat = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
-  el("rect", { width: 6, height: 6, fill: "#5b7f9e" }, pat);
-  el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "#c9d8e6", "stroke-width": 3 }, pat);
+  const bar = (a, b, kind, label) => tip(el("rect", { x: x(a), y: 52, width: Math.max(0.5, x(b) - x(a) - 0.5), height: 18, fill: KIND_COLOURS[kind] }, svg), label);
+  const cal = (visual.pre ?? []).filter((st) => st.type === "calibration");
+  if (cal.length) bar(cal[0].start, cal.at(-1).start + cal.at(-1).duration, "calibration", `Calibration: ${mmss(cal[0].start)}`);
+  for (const b of visual.blocks) {
+    const kind = b.kind === "grayscale" ? "grayscale" : b.set;
+    bar(b.start, b.start + SESSION.block, kind, `Block ${b.block} (${b.level}-back): ${KIND_NAMES[kind]}, reference at step ${b.reference_position}`);
+  }
+  const gz = visual.steps.filter((st) => st.type === "gaze_check");
+  if (gz.length) bar(gz[0].start, gz.at(-1).start + gz.at(-1).duration, "gaze_check", `Gaze check: ${mmss(gz[0].start)}`);
 
-  for (const type of ["calibration", "practice"]) {
-    const own = (visual.pre ?? []).filter((st) => st.type === type);
-    if (!own.length) continue;
-    const a = own[0].start, b = own.at(-1).start + own.at(-1).duration;
-    tip(el("rect", { x: x(a), y: 52, width: x(b) - x(a) - 0.5, height: 18, fill: TYPE_COLOURS[type] }, svg), `${TYPE_NAMES[type]}: ${mmss(a)}, ${(b - a).toFixed(0)} s`);
-  }
-  for (const s of visual.segments) {
-    tip(el("rect", { x: x(s.start), y: 52, width: x(s.start + s.duration) - x(s.start) - 0.5, height: 18, fill: TYPE_COLOURS[s.type] }, svg),
-      `${s.index}. ${TYPE_NAMES[s.type]}${s.variant ? ` (${s.variant})` : ""}: ${mmss(s.start)}, ${s.duration.toFixed(1)} s`);
-  }
   for (const st of visual.steps) {
     const x0 = x(st.start), w = Math.max(0.5, x(st.start + st.duration) - x0);
     const g = el("g", onStep ? { style: "cursor: pointer" } : {}, svg);
     if (onStep) g.addEventListener("click", () => onStep(st));
-    el("rect", { x: x0, y: 78, width: w, height: 60, fill: st.scene ? "url(#hatch)" : rgb(st.field) }, g);
-    if (st.target) {
-      const th = Math.max(2, (60 * st.target.diameter) / 32);
-      el("rect", { x: x0 + w * 0.2, y: 108 - th / 2, width: w * 0.6, height: th, fill: rgb(st.target.rgb) }, g);
+    el("rect", { x: x0, y: 78, width: w, height: 60, fill: st.field ? rgb(st.field) : "#5b7f9e" }, g);
+    if (st.type === "reference") {
+      // the analysed second half
+      el("rect", { x: x0 + w / 2, y: 80, width: w / 2 - 1, height: 56, fill: "none", stroke: "#fff", "stroke-width": 1.5, "stroke-dasharray": "3 2" }, g);
+      el("rect", { x: x0, y: 78, width: w, height: 60, fill: "none", stroke: "#000", "stroke-width": 1 }, g);
     }
-    tip(g, [`Segment ${st.segment}, step ${st.step} (${TYPE_NAMES[st.type]}), ${st.duration.toFixed(1)} s, change: ${st.change}`,
-      st.field && `field ${st.field.join(", ")}${st.colour ? ` (${st.colour})` : ""}`,
-      st.target && `target ${st.target.rgb.join(", ")}, ${st.target.diameter}°`, st.scene && `scene ${st.scene}`].filter(Boolean).join("\n"));
+    tip(g, [`${st.block && st.type !== "constant" ? `Block ${st.block}, step ${st.step}` : st.colour} (${TYPE_NAMES[st.type]}), ${st.duration.toFixed(0)} s`,
+      st.field ? `field ${st.field.join(", ")}${st.colour ? ` (${st.colour})` : ""}` : `scene ${st.scene}`, st.settle ? `first ${st.settle} s left out` : null].filter(Boolean).join("\n"));
   }
   $("#timeline").replaceChildren(svg);
 
   $("#legend").innerHTML =
     Object.entries(STATE_VAR).map(([s, c]) => `<span><i style="background:var(${c})"></i>${s === "rest" ? "Rest, instruction" : s}</span>`).join("") +
-    Object.entries(TYPE_NAMES).filter(([t]) => visual.steps.some((st) => st.type === t))
-      .map(([t, n]) => `<span><i style="background:${TYPE_COLOURS[t]}"></i>${n}</span>`).join("") +
-    `<span>Stimulus row: the field's colour; a target is the inner bar, its height in proportion to its diameter (32° = full height); scenes are hatched. Click a step to show it in the stimulus window.</span>`;
+    Object.entries(KIND_NAMES).map(([k, n]) => `<span><i style="background:${KIND_COLOURS[k]}"></i>${n}</span>`).join("") +
+    "<span>Stimulus row: the field's colour; the reference steps are outlined, their analysed second half dashed. Click a step to show it in the stimulus window.</span>";
 }
 
-function drawBalance({ overlap, expected, states }) {
-  const head = `<tr><th>Condition</th>${states.map((s) => `<th class="num">${esc(s)}</th>`).join("")}</tr>`;
-  const rows = Object.keys(overlap).map((t) => `<tr><td>${esc(TYPE_NAMES[t])}</td>${states.map((s) => {
-    const o = overlap[t][s], e = expected[t][s], dev = e ? (o - e) / e : 0;
-    return `<td class="num${Math.abs(dev) > VISUAL.balanceTolerance ? " warn" : ""}">${Math.round(o)} s (${dev >= 0 ? "+" : ""}${Math.round(dev * 100)} %)</td>`;
-  }).join("")}</tr>`).join("");
+function drawSchedule(visualBlocks, blocks) {
+  const head = "<tr><th>Block</th><th>Half</th><th>Level</th><th>Visual</th><th>Steps (30 s each; the reference 60 s)</th></tr>";
+  const rows = visualBlocks.map((b) => {
+    const half = blocks.find((x) => x.block === b.block)?.round ?? "";
+    const steps = b.steps.map((s, i) => (i + 1 === b.reference_position ? `<b>${esc(s)}</b>` : esc(s))).join(" · ");
+    return `<tr><td>${b.block}</td><td>${half}</td><td>${b.level}-back</td><td>${b.kind === "grayscale" ? "grayscale" : `colour, ${b.set}`}</td><td>${steps}</td></tr>`;
+  }).join("");
   $("#balance").innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
 }
 

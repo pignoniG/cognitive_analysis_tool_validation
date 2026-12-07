@@ -41,12 +41,12 @@ test("a plan puts the calibration before the session, on one clock", () => {
   assert.equal(plan.phases[1].start, 314);
   let t = 0;
   for (const p of plan.phases) { assert.ok(Math.abs(p.start - t) < 1e-9, `${p.label} starts at ${p.start}, expected ${t}`); t += p.duration; }
-  assert.equal(t, 314 + 1210);                      // 25:24
+  assert.equal(t, 314 + 1598);                      // 31:52
   // the visual steps cover the recording without gaps or overlaps, and the real ones start after the calibration
   let s = 0;
   for (const st of plan.visual.steps) { assert.ok(Math.abs(st.start - s) < 0.06, `${st.type} step at ${st.start}, expected ${s}`); s = st.start + st.duration; }
   assert.ok(Math.abs(s - t) < 0.06);
-  assert.ok(plan.visual.segments.every((g) => g.start >= plan.pre.duration));
+  assert.ok(plan.visual.blocks.every((g) => g.start >= plan.pre.duration));
   assert.equal(plan.visual.pre.filter((x) => x.type === "calibration").length, 41);   // the lead-in, the cue, 9 gaze targets, 30 steps
   assert.ok(plan.visual.pre[1].cue && plan.visual.pre[1].start === CALIBRATION.leadIn);  // the gaze check right after the lead-in
   const targets = plan.visual.pre.filter((x) => x.gaze);
@@ -57,34 +57,33 @@ test("a plan puts the calibration before the session, on one clock", () => {
   assert.ok(targets.every((x) => x.field.every((c) => c === CALIBRATION.leadGray) && x.duration === GAZE_CHECK.seconds));
   assert.deepEqual([targets[3].gaze.az, targets[3].gaze.el], [15, 12]);   // up and to the right
   assert.equal(plan.blocks.length, 6);
-  assert.deepEqual(plan.blocks.map((b) => b.level).sort(), [1, 1, 2, 2, 3, 3]);
+  assert.deepEqual(plan.blocks.map((b) => b.level).sort(), [0, 0, 1, 1, 2, 2]);
   assert.ok(plan.blocks.every((b) => b.start >= plan.pre.duration));
   assert.equal(plan.practiceBlocks, undefined);     // the practice is not in the recording
-  assert.equal(plan.options.set, "A");
+  assert.equal(plan.options.set, undefined);
 });
 
-test("the calibration can be left out, and the visual set is the participant's", () => {
-  const bare = makePlan("P01", Infinity, { calibration: false });
+test("the calibration can be left out; the session is the same, only shifted", () => {
+  const bare = makePlan("P01", { calibration: false });
   assert.equal(bare.phases[0].kind, "baseline");
-  assert.equal(bare.phases.reduce((n, p) => n + p.duration, 0), 1210);
+  assert.equal(bare.phases.reduce((n, p) => n + p.duration, 0), 1598);
   assert.equal(bare.visual.steps[0].start, 0);
   const full = makePlan("P01");
   // the session itself is the same with and without the calibration: only shifted
   assert.deepEqual(bare.blocks.map((b) => b.items), full.blocks.map((b) => b.items));
-  assert.deepEqual(bare.visual.segments.map((g) => [g.type, g.duration]), full.visual.segments.map((g) => [g.type, g.duration]));
-  // set B has circles and no solid colours, set A the reverse; both have scenes
-  const types = (set) => new Set(makePlan("P01", Infinity, { set }).visual.steps.map((st) => st.type));
-  assert.ok(types("A").has("colour") && types("A").has("steps") && !types("A").has("target_size"));
-  assert.ok(types("B").has("target_size") && !types("B").has("colour") && !types("B").has("steps"));
-  assert.ok(types("A").has("scenes") && types("B").has("scenes"));
-  assert.equal(makePlan("P01", Infinity, { set: "B" }).options.set, "B");
+  const strip = (b) => ({ ...b, start: null });
+  assert.deepEqual(bare.visual.blocks.map(strip), full.visual.blocks.map(strip));
+  // no fixation marker: only the gaze checks' steps carry a point; no targets or scenes in Group Fields
+  const types = new Set(full.visual.steps.map((st) => st.type));
+  assert.deepEqual(types, new Set(["calibration", "constant", "reference", "gray", "colour", "gaze_check"]));
+  assert.ok(full.visual.steps.every((st) => !st.target && !st.scene));
 });
 
 test("the practice plan: each level once, the end phrase, its own cues", () => {
   const plan = practicePlan("P01");
   assert.deepEqual(plan.phases.map((p) => p.kind), ["practice_instruction", "practice_block", "practice_instruction", "practice_block",
     "practice_instruction", "practice_block", "practice_end"]);
-  assert.deepEqual(plan.practiceBlocks.map((b) => b.level), [1, 2, 3]);
+  assert.deepEqual(plan.practiceBlocks.map((b) => b.level), [0, 1, 2]);
   assert.equal(plan.duration, 3 * (PRACTICE.instruction + PRACTICE.items * NBACK.soa) + PRACTICE.end);   // 3:05
   let t = 0;
   for (const p of plan.phases) { assert.equal(p.start, t); t += p.duration; }
@@ -134,7 +133,7 @@ test("a full recording: calibration, then the session; the calibration run file 
   const cal = new CalibrationRun(plan.pre.calibration, { participant: "P01", mode: "screen", runId: "t", tool: "test" }, { time_zone: "UTC" });
   const { run, task, sink } = simulate(plan, { onStepClosed: (st, a, b, why) => { cal.step(st, a, b, why); } });
   assert.equal(run.summary.status, "completed");
-  assert.ok(Math.abs(run.summary.session_s - 1524) < 0.05);
+  assert.ok(Math.abs(run.summary.session_s - 1912) < 0.05);
 
   const ev = sink.files.get("ev.csv").trim().split("\n").map((l) => l.split(","));
   assert.deepEqual(ev.slice(1, 4).map((r) => r[0]), ["Calibration", "Baseline", "Instruction"]);
@@ -188,7 +187,29 @@ test("the gaze check is placed as the calibration presenter places it", () => {
   assert.deepEqual(gazePlaces("vr")[5], { u: 1, v: 1, az: 15, el: -12 });      // headset: a direction from the head
   assert.deepEqual(gazePlaces("screen")[5], { u: 1, v: 1, x: 0.85, y: 0.85 });  // monitor: ±0.35 of the screen, any size
   assert.deepEqual(gazePlaces("screen")[0], { u: 0, v: 0, x: 0.5, y: 0.5 });
-  const plan = makePlan("P01", 20, { mode: "screen" });
+  const plan = makePlan("P01", { mode: "screen" });
   assert.equal(plan.pre.calibration.gaze.length, 9);
   assert.ok(plan.pre.calibration.gaze.every((g) => g.az === undefined && g.x >= 0.15 && g.x <= 0.85));
+  // the second check, after the last block, is placed the same way
+  const end = plan.visual.steps.filter((st) => st.type === "gaze_check" && st.gaze).map((st) => st.gaze);
+  assert.deepEqual(end, plan.pre.calibration.gaze);
+});
+
+test("the gaze check at the end has a run file of its own, gaze rows only", () => {
+  const plan = makePlan("P01");
+  const gazePhase = plan.phases.find((p) => p.kind === "gaze");
+  assert.deepEqual(plan.phases.slice(-3).map((p) => p.kind), ["block", "gaze", "final"]);
+  const own = plan.visual.steps.filter((st) => st.type === "gaze_check");
+  const end = new CalibrationRun({ steps: [], gaze: own.filter((st) => st.gaze).map((st) => st.gaze), gazeSeconds: GAZE_CHECK.seconds,
+    cueSeconds: GAZE_CHECK.cueSeconds, leadIn: 0, leadGray: 128, firstStepStart: gazePhase.start },
+  { participant: "P01", mode: "vr", runId: "t", tool: "test", type: "gaze_check" });
+  simulate(plan, { onStepClosed: (st, a, b, why) => { end.step(st, a, b, why); } });
+  const lines = end.csv(true).trim().split("\n");
+  assert.ok(lines.includes("# status: completed"));
+  assert.ok(lines.some((l) => l.startsWith("# sequence_name: gaze check at the end")));
+  const table = lines.filter((l) => !l.startsWith("# ")).map((l) => l.split(","));
+  assert.equal(table.length - 1, 10);
+  assert.ok(table.slice(1).every((r) => r[13] === "gaze"));
+  assert.deepEqual(table.slice(2).map((r) => [r[14], r[15]].map(Number)), GAZE_CHECK.points);
+  assert.equal(Number(table[1][8]), 0);                                // planned from the check's start
 });

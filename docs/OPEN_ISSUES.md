@@ -156,7 +156,16 @@ Each issue says where it is, why it matters, what the presenter currently does a
 - **Now:** every select or button-0 edge of any source is a response; the source changes are only noted.
 - **Proposed:** turn hand tracking off on the Quest (Settings, Movement tracking) for the sessions; have the control page
   warn when the sources change during a block, and log the source of each press in `nback_log.csv`.
-- **Status:** open.
+- **With hand tracking off (3 December 2026, DBL04):** all 116 presses came from the right controller's trigger
+  (`right select`, button 0), with no hand source. The controllers were still listed as absent ("none") for 17 % of the
+  block time (136 changes), but presses arrived there too: the 29 targets that fell in those stretches were all hits.
+  Hits 112 of 120, d′ 2.0 (the first 3-back) to 4.2. Hand tracking off fixes the lost presses; the "none" stretches look
+  like idle controllers, not lost input.
+- **Done (7 December 2026):** each response's source is in `nback_log.csv` (`response_source`: `trigger right`, `key
+  Space`, `mouse`, …) and counted in `session.json` (`nback.response_sources`); the control page's *Responses* line warns
+  when the source changes during a session, and the *Stimulus window* line warns when the headset reports a tracked hand
+  (hand tracking on), before the session too.
+- **Status:** fixed in the presenter; hand tracking off stays a step of the procedure (docs/running.md).
 
 ### 13. The eye tracker's phone was about 30 s behind the lab's clock
 - **Where:** the lab procedure (the Neon Companion phone's time); `clock_offset.csv` (issue 10) covers only the page and
@@ -189,4 +198,40 @@ Each issue says where it is, why it matters, what the presenter currently does a
   run; both participants did worst in their first block. (The Neon seemed to stop 20–25 s before the end; with the
   phone's clock about 27 s behind the page's (issue 13) it stopped 6.5 s and 1.8 s after the end.)
 - **Proposed:** a Neon wearer per participant ID; record the practice's scores (or its absence) in `session.json`.
+- **December 2026:** the reworked design has no practice, so (2) no longer applies; (1) stays.
+- **Status:** open (the wearer).
+
+### 16. The visual types are balanced per load level, not per block
+- **Where:** `src/visual.js` (`balanceOf`, `rebalance`), `src/config.js` (`VISUAL.balanceTolerance`).
+- **Problem (3 December 2026, DBL01 and DBL02):** each type's time is balanced within ±25 % over each load level (the two
+  blocks of an n together), so a single block can have none of a type: in DBL02 blocks 4 (1-back) and 6 (3-back) had no
+  scenes, the other four 21–38 % (DBL01: 20–38 %). The scenes raise ΔPD by 0.25–0.46 mm (cwtool open issue 68), more than
+  the load effects seen, so a block-by-block comparison, or a level mean once one block is left out (DBL02's doubtful
+  blocks, issue 12), mixes the load with the scenes: DBL02's last 3-back, with no scenes, came out below its 2-backs.
+  ΔPD also drifts by about 0.2–0.3 mm per 10 min over the session, so the blocks' order matters too.
+- **Now:** balanced per level only; `session.json` gives the largest deviation (0.24 for both pilots).
+- **Proposed:** balance per block as well (each type in every block, within a tolerance), and keep it per level; with
+  6 blocks of 150 s and steps of 5–35 s this should be reachable. The analysis models the time trend and compares each
+  block with its neighbouring rests.
+- **December 2026:** replaced by the reworked design: the visual sequence is locked to the blocks, each block has its own
+  60 s gray reference among five field steps, and the scenes are a separate study (`src/visual.js`).
+- **Status:** fixed (by the rework).
+
+### 17. The rest phrase asks for a dot that is no longer there
+- **Where:** `assets/audio/*/rest.wav` ("Rest. Keep your eyes on the dot." / "Riposo. Tieni lo sguardo sul punto.").
+- **Problem (7 December 2026):** the reworked design shows no fixation marker (free gaze); the rest phrase, played at the
+  baseline, every rest and the final rest, still asks the participant to look at the dot.
+- **Now:** the old clip plays.
+- **Proposed:** re-record it as "Rest." / "Riposo." with `tools/make_audio.py` (Kokoro, the same voices), and check that
+  it still fits before the next cue.
 - **Status:** open.
+
+### 18. cwtool and the second gaze check's run file
+- **Where:** `gaze_check_end_*.csv` (written by `src/presenter.js` with `CalibrationRun`, type `gaze_check`); cwtool's
+  gaze check (cwtool open issue 61).
+- **Problem (7 December 2026):** the end check is written in the calibration presenter's run format with gaze rows only
+  and no light steps. Whether cwtool's *Load sequence…* and its gaze check read such a file, and use it to measure the
+  gaze offset a second time (its drift over the session), is not checked.
+- **Now:** the file is written; the same places are also in `visual_log.csv` (`gaze_az_deg`, `gaze_el_deg`, `gaze_x`, `gaze_y`).
+- **Proposed:** load one in cwtool after the next pilot; if it is refused, accept gaze-only run files there.
+- **Status:** needs data.

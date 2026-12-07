@@ -113,7 +113,7 @@ export class SessionRun {
       state: this.state, elapsed: e, total: this.total,
       phase: phase?.label ?? null, phaseLeft: phase ? Math.max(0, phase.start + phase.duration - e) : null,
       phaseIndex: this.phaseIdx + 1, phases: this.phases.length,
-      segment: step?.segment ?? null, condition: step?.type ?? null, variant: step?.variant ?? null, stepLabel: step?.colour ?? null,
+      block: step?.block ?? null, condition: step?.type ?? null, variant: step?.variant ?? null, stepLabel: step?.colour ?? null,
       frames: this.nIntervals + (this.t0 === null ? 0 : 1), dropped: this.dropped, frameMs: this.refInterval,
       pauses: this.pauses.length,
     };

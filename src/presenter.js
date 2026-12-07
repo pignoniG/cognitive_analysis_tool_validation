@@ -13,9 +13,13 @@ import { CalibrationRun, sequenceName } from "./calibration.js";
 import { ClockRecorder } from "./clock.js";
 import { AudioCues } from "./audio.js";
 import { loadScenes, sceneInfo } from "./scenes.js";
+import { COLOUR_SETS } from "./colour.js";
 import { TaskRun, RESPONSE_KEYS } from "./task.js";
 
-export const IDLE = { field: [VISUAL.constant.level, VISUAL.constant.level, VISUAL.constant.level], target: null, scene: null };
+export const IDLE = { field: [VISUAL.idle, VISUAL.idle, VISUAL.idle], target: null, scene: null };
+
+/** Whether a plan shows natural scenes (Group Scenes); the Fields sequence does not, so no panorama is loaded. */
+const usesScenes = (plan) => plan.visual.steps.some((s) => s.scene);
 
 export class Presenter {
   /**
@@ -54,8 +58,11 @@ export class Presenter {
     this.run = null;               // a finished session is replaced by the next one
     this.task = null;
     this.notes = [];
+    this.pressSources = null;
+    this.lastSource = null;
     this.loadAudio(config.language);
-    this.loadScenes();
+    if (usesScenes(plan)) this.loadScenes();
+    else this.emit({ type: "scenes", scenes: { loaded: false, unused: true, error: null, count: 0 } });
   }
 
   /** The panoramas, once (placeholders are drawn if they cannot be loaded, and the control page is told). */
@@ -103,9 +110,9 @@ export class Presenter {
   }
 
   async #begin() {
-    await this.loadScenes();
+    if (usesScenes(this.plan)) await this.loadScenes();
     const now = Date.now();
-    const folder = sessionFolder(this.config.participant, this.mode, now, this.plan.options.set);
+    const folder = sessionFolder(this.config.participant, this.mode, now);
     this.files = { events: eventLogName(now), visual: "visual_log.csv" };
     this.calibration = null;               // the calibration as played, for its run file
     if (this.plan.pre.calibration) {
@@ -114,6 +121,17 @@ export class Presenter {
         tool: `validation-task ${APP_VERSION} (the calibration part of a session)` }, {
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, screen: `${screen.width}x${screen.height} @${window.devicePixelRatio}`,
         color_gamut_p3: matchMedia("(color-gamut: p3)").matches, hdr: matchMedia("(dynamic-range: high)").matches, user_agent: navigator.userAgent });
+    }
+    // the second gaze check, after the last block, in a run file of its own
+    this.gazeEnd = null;
+    const gazePhase = this.plan.phases.find((p) => p.kind === "gaze");
+    if (gazePhase) {
+      const own = this.plan.visual.steps.filter((st) => st.type === "gaze_check");
+      this.files.gaze_end = `gaze_check_end_${folder}.csv`;
+      this.gazeEnd = new CalibrationRun({ steps: [], gaze: own.filter((st) => st.gaze).map((st) => st.gaze), gazeSeconds: GAZE_CHECK.seconds,
+        cueSeconds: own.some((st) => st.cue) ? GAZE_CHECK.cueSeconds : 0, leadIn: 0, leadGray: VISUAL.idle, firstStepStart: gazePhase.start },
+      { participant: this.config.participant, mode: this.mode, runId: folder, type: "gaze_check",
+        tool: `validation-task ${APP_VERSION} (the gaze check at the end of a session)` });
     }
     const sink = this.sink = new Sink(folder, await this.serverP);
     // the offset between the server's clock and this computer's, before the session starts (only when there is a server)
@@ -128,7 +146,10 @@ export class Presenter {
     this.run = new SessionRun(this.plan, {
       show: (step) => {
         this.stage.show(step, { headYaw: this.headYaw() });
-        if (step.cue && this.calibration && !this.audio.cue({ hz: GAZE_CHECK.cueHz, length: GAZE_CHECK.cueLength })) this.calibration.cueMissed = true;
+        if (step.cue && !this.audio.cue({ hz: GAZE_CHECK.cueHz, length: GAZE_CHECK.cueLength })) {
+          const run = step.type === "gaze_check" ? this.gazeEnd : this.calibration;
+          if (run) run.cueMissed = true;
+        }
       },
       luminance: (step) => stepLuminance(step, this.display()),
       sink, files: this.files,
@@ -143,17 +164,30 @@ export class Presenter {
     this.emit({ type: "started", folder, saving: sink.mode });
   }
 
-  /** The calibration's run file is rewritten as each of its steps closes, so a crash loses only the running one. */
+  /** The run files (calibration, end gaze check) are rewritten as each of their steps closes, so a crash loses only the running one. */
   calibrationStep(step, startMs, endMs, why) {
     if (this.calibration?.step(step, startMs, endMs, why)) this.sink.write(this.files.calibration, this.calibration.csv());
+    if (this.gazeEnd?.step(step, startMs, endMs, why)) this.sink.write(this.files.gaze_end, this.gazeEnd.csv());
   }
 
   pause() { this.run?.pause(); }
   resume() { this.run?.resume(); }
   abort(reason) { this.run?.abort(reason); }
 
-  /** A participant's response at `timeStamp` (performance clock). */
-  press(timeStamp) { if (this.run?.state === "running") this.task.press(timeStamp); }
+  /** A participant's response at `timeStamp` (performance clock), from `source` (e.g. "trigger right", "key Space",
+   *  "mouse"). The source is logged with each response; a change of source during a session is noted and reported, as a
+   *  hand-tracking pinch or a second controller would show up that way. */
+  press(timeStamp, source = "unknown") {
+    if (this.run?.state !== "running") return;
+    this.task.press(timeStamp, source);
+    const counts = this.pressSources ??= {};
+    counts[source] = (counts[source] ?? 0) + 1;
+    if (this.lastSource && this.lastSource !== source) {
+      this.note(`response source changed from ${this.lastSource} to ${source}`);
+      this.emit({ type: "press-source", source, previous: this.lastSource, counts: { ...counts } });
+    } else if (!this.lastSource) this.emit({ type: "press-source", source, previous: null, counts: { ...counts } });
+    this.lastSource = source;
+  }
 
   /** Every frame, before rendering: `t` is the frame's time. */
   frame(t) {
@@ -181,6 +215,7 @@ export class Presenter {
     if (sink.server) await this.clock.measure("end", summary.session_s, 8);
     this.emit({ type: "clock", clock: this.clock.summary() });
     if (this.calibration && !this.calibration.empty) sink.write(this.files.calibration, this.calibration.csv(true));
+    if (this.gazeEnd && !this.gazeEnd.empty) sink.write(this.files.gaze_end, this.gazeEnd.csv(true));
     sink.write("session.json", JSON.stringify(this.sessionInfo({ status: summary.status, summary }), null, 1));
     const complete = await sink.flush();
     this.emit({ type: "done", summary, folder: sink.folder, saving: sink.mode, diskComplete: sink.server ? complete : null,
@@ -192,16 +227,20 @@ export class Presenter {
     return {
       app: "validation-task", app_version: APP_VERSION, mode: this.mode,
       participant: config.participant, seed: config.participant, language: config.language,
-      generator_attempt: plan.visual.attempt, balance_max_deviation: plan.visual.balance.cost,
       load_order: plan.phases.filter((p) => p.kind === "block").map((p) => p.level),
-      visual_set: { set: plan.options.set, label: VISUAL.sets[plan.options.set].label, types: VISUAL.sets[plan.options.set].types },
+      // the schedule this participant ID drew: each block's level, visual kind, colour set and where its reference is
+      schedule: plan.visual.blocks.map((b) => ({ block: b.block, level: b.level, half: plan.blocks.find((x) => x.block === b.block)?.round ?? null,
+        visual: b.kind, colour_set: b.set, reference_position: b.reference_position, steps: b.steps, start_s: b.start,
+        target_digit: plan.blocks.find((x) => x.block === b.block)?.targetDigit ?? null })),
+      analysis: { reference_analysed: `last ${VISUAL.reference.duration - VISUAL.reference.settle} s of the ${VISUAL.reference.duration} s reference`,
+        field_step_settle_s: VISUAL.step.settle, colour_sets: Object.fromEntries(VISUAL.colour.sets.map((k) => [k, { Y: COLOUR_SETS[k].Y, paler: COLOUR_SETS[k].paler }])) },
       prelude: { calibration: plan.options.calibration, duration_s: plan.pre.duration,
         calibration_sequence: plan.pre.calibration ? `${sequenceName().name}, scrambled by participant ID (cwtool.calibration.scrambled(${sequenceName().cwtool}, participant))` : null },
-      display: { ...this.display(), largest_target_planned_deg: plan.maxDiameter, gaze_circle_radius_deg: GAZE_RADIUS },
+      display: { ...this.display(), gaze_circle_radius_deg: GAZE_RADIUS },
       luminance: "nominal sRGB (no display profile); natural scenes: not computed",
-      scenes: this.scenes ? sceneInfo(this.scenes.manifest, this.scenes.ids) : { error: this.scenesError ?? "not loaded" },
+      scenes: this.scenes ? sceneInfo(this.scenes.manifest, this.scenes.ids) : usesScenes(plan) ? { error: this.scenesError ?? "not loaded" } : "not used",
       audio: { ...this.audio.info(), language: config.language, onsets: "expected time the sound leaves the output (Web Audio output timestamp)" },
-      nback: task ? { scores: task.scores, stray_presses: task.stray, late_cues: task.late,
+      nback: task ? { scores: task.scores, stray_presses: task.stray, late_cues: task.late, response_sources: this.pressSources ?? {},
         responses: this.mode === "vr" ? "controller trigger (select events, and the gamepad's first button read each frame; see display.input for what the browser reported); keys on the control page" : [...RESPONSE_KEYS, "any mouse button"] } : null,
       files: this.files,
       clock: this.clock?.summary() ?? null,

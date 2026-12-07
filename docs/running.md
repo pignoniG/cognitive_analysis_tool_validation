@@ -8,8 +8,7 @@ audio and takes the participant's responses.
 
 ### Before the participant arrives
 
-1. **Monitor:** set a fixed brightness. Turn off HDR, automatic brightness, night shift and **local dimming** (with
-   local dimming on, a target's luminance depends on its size). Darken the room; the monitor should be the only
+1. **Monitor:** set a fixed brightness. Turn off HDR, automatic brightness, night shift and **local dimming**. Darken the room; the monitor should be the only
    light source.
 2. **Audio:** wired headphones on the computer's own output (Bluetooth adds a delay the browser cannot measure
    well). Set a comfortable volume once and keep it for every participant.
@@ -23,27 +22,15 @@ audio and takes the participant's responses.
     server.py*. Without the server the page still works, but the files only exist in the browser until they are
     downloaded at the end.
 
-4. **Set up:** type the participant ID, the monitor's visible **screen height** (cm, the lit area, not the bezel)
-   and the **viewing distance** (cm, eye to screen; a chin rest keeps it fixed). *Largest whole target* is the
-   monitor's vertical field: target sizes larger than it are left out of the plan, with a note under the inputs.
-   Choose the language; the stimulus window loads that language's clips.
-5. **Check the plan.** The timeline shows the load blocks and the visual conditions on one time axis. The balance
-   table shows how evenly each condition falls on each load level. The n-back table lists every block's digits.
-   **Download plan (JSON)** saves all of it.
+4. **Set up:** type the participant code (site prefix and number: `DBL001`, `UNI001`, …), the monitor's visible
+   **screen height** (cm, the lit area, not the bezel) and the **viewing distance** (cm, eye to screen). Choose the
+   language; the stimulus window loads that language's clips.
+5. **Check the plan.** The timeline shows the load blocks and the visual steps on one time axis (the gray references
+   outlined, their analysed half dashed). The schedule table lists, per block, the level, grayscale or colour set, and
+   the steps in order. The n-back table lists every block's digits. **Download plan (JSON)** saves all of it.
 
-### Visual set and practice
-
-Choose the participant's **visual set**: **A, solid colours** (constant, gray steps, equal-luminance colours, natural
-scenes) or **B, circle size** (constant, circles of varying size, natural scenes). It is yours to choose and is
-saved in `session.json` and in the folder name (`_setA`, `_setB`). The timeline and the balance table show the
-chosen set.
-
-Do the **n-back practice** before the recording, with the participant at this computer and headphones on (for the
-headset campaign, before the headset goes on): the *n-back practice* card, **Start practice**. It runs 1-, 2- and
-3-back once each (about 3 minutes) with a high tone for a correct press and a low tone for a press on a non-target;
-responses are Space, Enter, a clicker or a click in the gray box. It saves its own folder
-(`<participant>_practice_<date>/`) and shows the scores. It needs the participant ID and the language set above, and
-it cannot run during a session.
+The design has **no practice**: the spoken instruction before each block is all the participant gets. The *n-back
+practice* card (0-, 1- and 2-back with feedback tones, saved in its own folder) is kept for rehearsing the task.
 
 ### The stimulus window
 
@@ -53,24 +40,24 @@ it cannot run during a session.
    degrees, which should match the monitor. A warning appears if it is smaller than the screen height entered.
    The click also lets the window play sound (browsers allow audio only after a click or a key press in the page):
    the *Audio* line should read *ready*.
-8. **Check the display (optional).** Click any step in the timeline to show it in the stimulus window, for example
-   a target-size step, to measure the disc with a ruler. A 16° target at 100 cm should measure 2 × 100 × tan 8° =
-   28.1 cm across.
+8. **Check the display (optional).** Click any step in the timeline to show it in the stimulus window, for example a
+   colour step or a gaze check place.
 
 ### The session
 
 9. **Start session.** The recording starts on the next frame. With *Calibration* ticked it begins with the
    5-minute **calibration**, which opens, after 5 s of gray, with a short tone, a second of gray, then 27 s in which the
    point, larger and with a white centre, jumps to 9 places, 3 s each (tell the participant to follow it with the eyes
-   and look at its centre; the tone needs the computer's sound on); then the participant only looks at the fixation
-   point while the field changes colour; then the session proper, which starts with its 90 s baseline. Untick the box to leave the calibration out. Tell the
+   and look at its centre; the tone needs the computer's sound on); then the participant watches the field change
+   colour, with nothing to do (there is no fixation point); then the session proper, which starts with its 90 s baseline. Untick the box to leave the calibration out. Tell the
    participant before starting that the first part is a colour sequence to watch, with nothing to do. Nothing but the
    stimulus is drawn in the stimulus window from then on.
 10. **Responses** go to the stimulus window, so it must keep the focus: Space, Enter, a presentation clicker (Page
     Up/Down, the arrow keys, B, .) or any mouse button. On a one-computer set-up, do not click the control page
     during a block: the participant's presses would go there instead.
-11. The **Load**, **Visual**, **Audio** and **Frames** lines follow the session: the current phase and the time left,
-    the current visual segment, late cues and stray presses, the frame rate and any dropped frames (a frame longer
+11. The **Load**, **Visual**, **Audio**, **Responses** and **Frames** lines follow the session: the current phase and
+    the time left, the current block and step, late cues and stray presses, where the presses come from (a warning if
+    that changes during the session), the frame rate and any dropped frames (a frame longer
     than 1.5 times the usual one). After each block its **scores** appear: hits, false alarms, d′, median reaction
     time.
 12. **Pause** freezes the session. The stimulus stays as it is, the audio stops and the session clock stops. The
@@ -80,30 +67,33 @@ it cannot run during a session.
 13. If the stimulus window leaves full screen (Esc), the session goes on: press F in it to go back. The exit is
     noted in `session.json`.
 
+After the last block comes the second **gaze check** (the tone, then the point through the same 9 places: tell the
+participant beforehand to follow it again), then the final rest.
+
 At the end the *Saving* line confirms the folder on disk. The files are also listed for download, prefixed with
 the folder name.
 
 ## In the headset
 
-For the VR campaign (Varjo XR-4). Here the control page runs the session itself and draws it in the headset; there
+For the VR campaigns (Quest 3 with Neon at Deep Blue, Varjo XR-4 at UNIBO). On the Quest, **turn hand tracking off**
+in its settings: a pinch would count as a press, and the *Stimulus window* line warns when the headset reports a hand. Here the control page runs the session itself and draws it in the headset; there
 is no second window.
 
 1. **On the Varjo computer**, start Varjo Base, then `python server.py`, and open <http://localhost:8000> in Chrome
    or Edge. WebXR needs `localhost` or HTTPS, and the browser must run on the graphics card the headset is connected
    to.
 2. **Choose Headset (VR).** The *Stimulus window* line says whether a WebXR headset was found. The screen size and
-   distance are not used: every target size fits in the headset.
+   distance are not used.
 3. **Set up** as on a monitor (participant, language) and check the plan.
-4. **Enter VR.** The headset shows the gray field and the fixation point. The click also lets the page play sound;
+4. **Enter VR.** The headset shows the gray field. The click also lets the page play sound;
    the participant's headphones must be on this computer's audio output.
    *Compatible rendering* (on by default) draws into the classic WebXR layer, which every runtime shows; off, the
    picture goes through a WebXR Layers projection layer, which a Quest 3 over Link in Chrome leaves dark while the
    session runs on. The *Stimulus window* line names the layer in use, and warns when the headset's session reports a
    view that is not visible or has no head pose for most frames. The page cannot see what the headset shows: with a
    new headset or browser, ask the participant what they see before starting.
-5. **Start session** once the headset is on the participant and they are looking ahead. Everything except natural
-   scenes moves with the head: the field, the target and the fixation point are locked to the headset. A panorama
-   stays fixed in the room, turned so that its view direction is ahead of the participant when the scene starts.
+5. **Start session** once the headset is on the participant and they are looking ahead. The field and the gaze check's
+   point move with the head.
 6. **Responses:** the controller's trigger. A clicker or key presses on this page work too. Before starting, press the
    trigger and read the *Stimulus window* line: it lists the controllers the browser sees and counts the presses it
    receives, by hand and by button; "NO CONTROLLER" or a count that does not move means the trigger will not register (on the
@@ -129,10 +119,10 @@ Each session writes `sessions/<participant>_screen_<date>_<time>/`:
 |---|---|
 | `<date>_event_log.csv` | the load phases in cwtool's event_log format: copy it into the recording folder |
 | `calibration_run_*.csv` | the calibration as played, in the calibration presenter's run format (cwtool's *Load sequence…* reads it, and `run_start_unix` finds the recording time from it) |
-| `practice_nback_log.csv` | in the practice's own folder, not the recording's: the practice in the n-back format |
-| `visual_log.csv` | one row per visual step shown (the calibration steps included, as segment 0), with its colours, target size, scene, and the nominal luminance of the gaze circle and of the whole display |
-| `nback_log.csv` | one row per digit heard: block, level, digit, target or lure, onset, response, reaction time, outcome, interrupted |
-| `session.json` | participant, seed, display geometry, frame statistics, pauses, the voice and the audio latencies, the n-back scores, notes |
+| `gaze_check_end_*.csv` | the second gaze check, in the same run format, gaze rows only |
+| `visual_log.csv` | one row per visual step shown (the calibration steps included), with its block and level, condition (reference, gray, colour, …), colour, the seconds the analysis leaves out at its start, and the nominal luminance of the gaze circle and of the whole display |
+| `nback_log.csv` | one row per digit heard: block, level, digit, target or lure, onset, response, reaction time, outcome, interrupted, response source |
+| `session.json` | participant, the schedule drawn (per block: level, grayscale or colour set, reference position, steps), display geometry, frame statistics, pauses, the voice and the audio latencies, the n-back scores and response sources, notes |
 
 All times are on the computer's clock, as Unix time and as local time with the UTC offset. Keep that clock in sync
 (NTP) with the computers recording the eye tracker and the physiology.

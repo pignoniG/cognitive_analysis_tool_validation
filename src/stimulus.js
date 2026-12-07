@@ -7,7 +7,7 @@ import * as THREE from "../vendor/three-slim.module.js";
 import { configureRenderer } from "./stage.js";
 import { canvasField } from "./geometry.js";
 import { Presenter } from "./presenter.js";
-import { RESPONSE_KEYS } from "./task.js";
+import { RESPONSE_KEYS, keySource } from "./task.js";
 
 const canvas = document.getElementById("stage");
 const prompt = document.getElementById("prompt");
@@ -75,13 +75,13 @@ document.addEventListener("fullscreenchange", () => {
   measure(); showPrompt();
 });
 prompt.addEventListener("click", () => { presenter.unlockAudio(); goFullscreen(); });
-window.addEventListener("pointerdown", (e) => { presenter.unlockAudio(); presenter.press(e.timeStamp); });
+window.addEventListener("pointerdown", (e) => { presenter.unlockAudio(); presenter.press(e.timeStamp, "mouse"); });
 window.addEventListener("keydown", (e) => {
   presenter.unlockAudio();
   if (e.key === "f" || e.key === "F") { e.preventDefault(); goFullscreen(); return; }
   if (RESPONSE_KEYS.has(e.key)) {
     e.preventDefault();                 // no scrolling or page keys while the window has the focus
-    if (!e.repeat) presenter.press(e.timeStamp);
+    if (!e.repeat) presenter.press(e.timeStamp, keySource(e));
   }
 });
 window.addEventListener("beforeunload", (e) => { if (presenter.running) { e.preventDefault(); e.returnValue = ""; } });

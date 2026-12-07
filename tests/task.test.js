@@ -35,7 +35,7 @@ class FakeAudio {
 
 test("cues: every clip exists, phrases fit their phases, digits fit their interval", () => {
   const cues = audioCues(plan);
-  assert.equal(cues.filter((c) => c.kind === "digit").length, 6 * 60);
+  assert.equal(cues.filter((c) => c.kind === "digit").length, 6 * 84);
   for (const [lang, m] of Object.entries(manifests)) {
     for (const c of cues) assert.ok(m.clips[c.id], `${lang}: ${c.id}`);
     for (let i = 1; i <= 9; i++) assert.ok(m.clips[`digit_${i}`].duration_s < NBACK.soa - 1, `${lang} digit ${i}`);
@@ -50,8 +50,13 @@ test("cues: every clip exists, phrases fit their phases, digits fit their interv
     assert.ok(cues.some((c) => c.kind === "digit" && c.block === b.block && c.item === 0 && c.e === b.start));
     assert.ok(cues.some((c) => c.id === "start" && c.block === b.block && c.e === b.start + CUE_TIMES.start));
   }
-  // each block's instruction names its level (there is no 0-back, so no target digit to announce)
-  for (const b of plan.blocks) assert.ok(cues.some((c) => c.id === `back_${b.level}` && c.block === b.block));
+  // each block's instruction names its level, and for 0-back the block's own target digit
+  for (const b of plan.blocks) {
+    const id = b.level === 0 ? `back_0_${b.targetDigit}` : `back_${b.level}`;
+    assert.ok(cues.some((c) => c.id === id && c.block === b.block), `block ${b.block}: ${id}`);
+  }
+  const zero = plan.blocks.filter((b) => b.level === 0);
+  assert.equal(zero.length, 2);
 });
 
 /** Run a whole session at 60 Hz with a participant who presses `rt` ms after every target (and on lures if
@@ -80,32 +85,34 @@ function simulate({ rt = 600, fooled = false, at = {}, resumeAfterMs = null } = 
       const it = [...task.blocks.values()].flatMap((b) => b.items).find((x) => x.onsetPerf === h.onsetPerf);
       if (it && (it.target || (fooled && it.lure))) presses.push(h.onsetPerf + rt);
     }
-    while (presses.length && presses[0] <= t) task.press(presses.shift());
+    while (presses.length && presses[0] <= t) task.press(presses.shift(), "trigger right");
   }
   const rows = sink.files.get("nback_log.csv").trim().split("\n").map((l) => l.split(","));
   return { run, task, rows, scores, audio };
 }
 
-test("a full session: 360 rows, all hits at the right reaction time", () => {
+test("a full session: 504 rows, all hits at the right reaction time", () => {
   const { run, rows, scores } = simulate();
   assert.equal(run.summary.status, "completed");
   assert.deepEqual(rows[0], NBACK_LOG_HEADER);
-  assert.equal(rows.length - 1, 360);
+  assert.equal(rows.length - 1, 504);
   const col = (n) => NBACK_LOG_HEADER.indexOf(n);
   const outcomes = rows.slice(1).map((r) => r[col("outcome")]);
-  assert.equal(outcomes.filter((o) => o === "hit").length, 120);
-  assert.equal(outcomes.filter((o) => o === "correct_rejection").length, 240);
+  assert.equal(outcomes.filter((o) => o === "hit").length, 168);
+  assert.equal(outcomes.filter((o) => o === "correct_rejection").length, 336);
+  // each response carries its source; no source without a response
+  for (const r of rows.slice(1)) assert.equal(r[col("response_source")], r[col("outcome")] === "hit" ? "trigger right" : "");
   for (const r of rows.slice(1)) if (r[col("outcome")] === "hit") assert.ok(Math.abs(Number(r[col("rt_ms")]) - 600) <= 17);
   // onsets follow the plan: 2.5 s apart within a block
   const b1 = rows.slice(1).filter((r) => r[col("block")] === "1").map((r) => Number(r[col("onset_unix_ms")]));
   for (let i = 1; i < b1.length; i++) assert.ok(Math.abs(b1[i] - b1[i - 1] - 2500) <= 1);
   assert.equal(scores.length, 6);
-  for (const s of scores) { assert.equal(s.hit, 20); assert.equal(s.false_alarm, 0); assert.ok(s.dprime > 3); }
+  for (const s of scores) { assert.equal(s.hit, 28); assert.equal(s.false_alarm, 0); assert.ok(s.dprime > 3); }
 });
 
 test("lures fool a careless participant into false alarms", () => {
   const { scores } = simulate({ fooled: true });
-  for (const s of scores) assert.equal(s.false_alarm, s.n >= 2 ? NBACK.lures : 0, `${s.n}-back`);
+  for (const s of scores) assert.equal(s.false_alarm, s.n >= 1 ? NBACK.lures : 0, `${s.n}-back`);
 });
 
 test("a pause inside a block interrupts one item and the rest follow on the session clock", () => {
@@ -116,7 +123,7 @@ test("a pause inside a block interrupts one item and the rest follow on the sess
   assert.equal(run.summary.pauses.length, 1);
   const col = (n) => NBACK_LOG_HEADER.indexOf(n);
   const b2 = rows.slice(1).filter((r) => r[col("block")] === "2");
-  assert.equal(b2.length, 60);
+  assert.equal(b2.length, 84);
   assert.equal(b2.filter((r) => r[col("interrupted")] === "1").length, 1);
   assert.equal(scores.find((s) => s.block === 2).interrupted, 1);
 });

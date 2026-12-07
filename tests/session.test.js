@@ -47,7 +47,7 @@ test("a full run logs every phase and step once, back to back", () => {
   // each row starts where the previous ended, and durations match the plan within a frame
   for (const r of [ev, vis]) for (let i = 2; i < r.length; i++) assert.equal(r[i][4], r[i - 1][5]);
   ev.slice(1).forEach((r, i) => assert.ok(Math.abs(Number(r[3]) - plan.phases[i].duration) <= 1 / 60 + 1e-3, r.join()));
-  assert.ok(Math.abs(run.summary.session_s - 1210) < 0.05);
+  assert.ok(Math.abs(run.summary.session_s - 1598) < 0.05);
   assert.equal(run.summary.frames.dropped, 0);
   // nominal luminance columns are filled for fields, empty for scenes
   const yg = VISUAL_LOG_HEADER.indexOf("Y_gaze");
@@ -68,7 +68,7 @@ test("pausing freezes the session and splits the rows", () => {
   assert.equal(ev[pauseAt - 1][0], ev[pauseAt + 1][0]);          // the same phase continues after the pause
   assert.equal(ev.length, plan.phases.length + 2);
   // the session still lasts its planned time, without the pause
-  assert.ok(Math.abs(run.summary.session_s - 1210) < 0.05);
+  assert.ok(Math.abs(run.summary.session_s - 1598) < 0.05);
   const vis = rows(sink, FILES.visual).slice(1);
   const ch = VISUAL_LOG_HEADER.indexOf("change");
   assert.equal(vis.filter((r) => r[ch] === "resume").length, 1);
@@ -91,11 +91,9 @@ test("aborting closes the running rows; dropped frames are counted", () => {
 
 test("luminance: gaze circle and field means", () => {
   const bg = [36, 36, 36], white = [255, 255, 255];
-  const noTarget = stepLuminance({ field: bg, target: null }, { vfov: 60, aspect: 1.5 });
-  assert.ok(Math.abs(noTarget.yGaze - noTarget.yField) < 1e-9);
-  // a target as large as the gaze circle fills it (within the sampling of the edge)
-  const full = stepLuminance({ field: bg, target: { rgb: white, diameter: 32.7 } }, { vfov: 60, aspect: 1.5 });
-  assert.ok(Math.abs(full.yGaze - 1) < 0.02, String(full.yGaze));
+  const uniform = stepLuminance({ field: bg }, { vfov: 60, aspect: 1.5 });
+  assert.ok(Math.abs(uniform.yGaze - uniform.yField) < 1e-9);
+  assert.equal(stepLuminance({ field: null, scene: "night" }, { vfov: 60, aspect: 1.5 }).yGaze, null);
   // on a screen shorter than the gaze circle, the dark room lowers the gaze mean
   const short = stepLuminance({ field: white, target: null }, { vfov: 20, aspect: 1.5 });
   assert.ok(short.yGaze < 0.9 && short.yField === 1);

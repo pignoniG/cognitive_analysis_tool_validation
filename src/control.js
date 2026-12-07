@@ -7,7 +7,7 @@ import { APP_VERSION } from "./config.js";
 import { angleOf } from "./geometry.js";
 import { serverAvailable } from "./sink.js";
 import { makePlan, describePlan, renderPreview, mmss, TYPE_NAMES } from "./preview.js";
-import { RESPONSE_KEYS } from "./task.js";
+import { RESPONSE_KEYS, keySource } from "./task.js";
 import { PracticeRun } from "./practice.js";
 import { createVR, vrSupported } from "./vr.js";
 import { describeHeadset } from "./vrinput.js";
@@ -31,26 +31,24 @@ const practice = new PracticeRun((m) => {
   else if (m.type === "done") practiceDone(m);
 });
 const practiceScores = [];
-const SETUP_INPUTS = ["#participant", "#visual-set", "#screen-h", "#distance", "#language", "#calibration"];
+const SETUP_INPUTS = ["#participant", "#screen-h", "#distance", "#language", "#calibration"];
 
 function setup() {
   return { participant: $("#participant").value.trim(), screenCm: Number($("#screen-h").value),
     distanceCm: Number($("#distance").value), language: $("#language").value, mode, appVersion: APP_VERSION,
-    calibration: $("#calibration").checked, set: $("#visual-set").value };
+    calibration: $("#calibration").checked };
 }
 
 function build() {
   const c = setup();
   if (state === "done") state = "idle";   // a changed set-up is the next session
-  const maxDiameter = mode === "screen" && c.screenCm > 0 && c.distanceCm > 0 ? angleOf(c.screenCm, c.distanceCm) : Infinity;
-  $("#max-d").value = mode === "vr" ? "all fit (headset)" : Number.isFinite(maxDiameter) ? `${maxDiameter.toFixed(1)}°` : "—";
   const status = $("#status");
   status.className = "muted";
   plan = null;
   if (!c.participant) status.textContent = "Enter a participant ID.";
   else {
     try {
-      plan = makePlan(c.participant, maxDiameter, { calibration: c.calibration, set: c.set, mode });
+      plan = makePlan(c.participant, { calibration: c.calibration, mode });
       status.textContent = describePlan(plan);
       renderPreview(plan, { onStep: previewStep });
     } catch (e) {
@@ -173,15 +171,18 @@ function handle(m) {
   else if (m.type === "display") { display = m.display; showDisplay(); updateButtons(); }
   else if (m.type === "audio") { audio = m.audio; showAudio(); }
   else if (m.type === "scenes") {
-    if (m.scenes.error) setLive("#live-scenes", `${m.scenes.error}; placeholders are drawn`, true);
+    if (m.scenes.unused) setLive("#live-scenes", "not used (Group Fields)");
+    else if (m.scenes.error) setLive("#live-scenes", `${m.scenes.error}; placeholders are drawn`, true);
     else setLive("#live-scenes", m.scenes.loaded ? `${m.scenes.count} panoramas loaded` : "loading…");
   }
   else if (m.type === "clock") showClock(m.clock);
+  else if (m.type === "press-source") showSource(m);
   else if (m.type === "score") { scores.push(m.score); showScores(); }
   else if (m.type === "started") {
     state = "running";
     setLive("#live-saving", m.saving === "server" ? `to disk as it runs: sessions/${m.folder}/` : savingMemoryText());
     $("#files").replaceChildren();
+    setLive("#live-responses", "none yet");
     scores.length = 0;
     showScores();
     updateButtons();
@@ -198,7 +199,9 @@ function showDisplay() {
     setLive("#live-window", `dry run in this page, ${field}: sizes are only right in full screen on the participant's display`, true);
     return;
   }
-  const tooSmall = plan?.maxDiameter && display.fullscreen && display.vfov + 0.5 < plan.maxDiameter;
+  const c = setup();
+  const expected = c.screenCm > 0 && c.distanceCm > 0 ? angleOf(c.screenCm, c.distanceCm) : null;   // the screen's height as entered
+  const tooSmall = expected && display.fullscreen && display.vfov + 0.5 < expected;
   if (display.fullscreen) {
     setLive("#live-window", tooSmall
       ? `full screen, ${field}: smaller than the screen height entered; check the screen size`
@@ -244,7 +247,7 @@ function showStatus({ status: s, fullscreen, saving, audio: a }) {
     ? `${s.phase} · ${mmss(s.phaseLeft)} left · phase ${s.phaseIndex} of ${s.phases} · ${mmss(s.elapsed)} of ${mmss(s.total)}${paused}`
     : "starting…");
   setLive("#live-visual", s.condition
-    ? `${s.segment ? `segment ${s.segment}: ` : ""}${TYPE_NAMES[s.condition]}${s.variant ? ` (${s.variant})` : ""}${!s.segment && s.stepLabel ? `: ${s.stepLabel}` : ""}` : "—");
+    ? `${s.block && s.condition !== "constant" ? `block ${s.block}, ${s.variant}: ` : ""}${TYPE_NAMES[s.condition]}${s.stepLabel ? `: ${s.stepLabel}` : ""}` : "—");
   setLive("#live-frames", s.frameMs ? `${s.frameMs.toFixed(1)} ms per frame (${(1000 / s.frameMs).toFixed(0)} Hz), ` +
     `${s.dropped} dropped${s.pauses ? `, ${s.pauses} pause${s.pauses > 1 ? "s" : ""}` : ""}` : `${s.frames} frames`, s.dropped > 0);
   if (saving.error) setLive("#live-saving", `disk copy interrupted (${saving.error}); everything is kept in the ${mode === "vr" ? "page" : "stimulus window"} and rewritten at the end`, true);
@@ -275,13 +278,20 @@ function showFiles(folder, files, target = "#files") {
   $(target).innerHTML = `<p class="muted">Files of <b>${folder}</b> (the downloads are prefixed with the folder name):</p><ul>${items}</ul>`;
 }
 
-/** Show one step of the plan in the stimulus window (not during a session), e.g. to check a target's size. */
+/** The source of the participant's responses: a change during the session is a warning (a second controller, a
+ *  hand-tracking pinch, the keyboard). */
+function showSource({ source, previous, counts }) {
+  const all = Object.entries(counts).map(([k, v]) => `${k} ×${v}`).join(", ");
+  if (previous) setLive("#live-responses", `THE RESPONSE SOURCE CHANGED from ${previous} to ${source} (so far: ${all})`, true);
+  else setLive("#live-responses", `from ${source}`);
+}
+
+/** Show one step of the plan in the stimulus window (not during a session), e.g. to check a colour. */
 function previewStep(step) {
   if (!connected() || state === "running" || state === "paused") return;
   send("preview", { step });
-  const what = step.target ? `target ${step.target.rgb[0]} at ${step.target.diameter}° on ${step.field[0]}`
-    : step.scene ? `scene ${step.scene}` : `field ${step.field.join(", ")}${step.colour ? ` (${step.colour})` : ""}`;
-  setLive("#live-visual", `showing segment ${step.segment}, step ${step.step}: ${TYPE_NAMES[step.type]}, ${what}`);
+  const what = step.scene ? `scene ${step.scene}` : `field ${step.field.join(", ")}${step.colour ? ` (${step.colour})` : ""}`;
+  setLive("#live-visual", `showing ${step.block && step.type !== "constant" ? `block ${step.block}, step ${step.step}` : step.colour}: ${TYPE_NAMES[step.type]}, ${what}`);
 }
 
 function savingMemoryText() {
@@ -306,7 +316,7 @@ function updateButtons() {
   $("#btn-pause").disabled = !active;
   $("#btn-pause").textContent = state === "paused" ? "Resume" : "Pause";
   $("#btn-abort").disabled = !active;
-  for (const id of ["#participant", "#language", "#visual-set", "#calibration"]) $(id).disabled = active || practice.running;
+  for (const id of ["#participant", "#language", "#calibration"]) $(id).disabled = active || practice.running;
   if (mode === "screen" && stim?.closed && !active) setLive("#live-window", "closed");
 }
 
@@ -336,7 +346,7 @@ for (const el of document.querySelectorAll("input[name=mode]")) {
 window.addEventListener("keydown", (e) => {
   if (mode !== "vr" || !vr || state !== "running" || !RESPONSE_KEYS.has(e.key) || e.target.closest?.("input, select, textarea")) return;
   e.preventDefault();
-  if (!e.repeat) vr.presenter.press(e.timeStamp);
+  if (!e.repeat) vr.presenter.press(e.timeStamp, keySource(e));
 });
 document.addEventListener("pointerdown", () => vr?.presenter.unlockAudio());
 $("#btn-start").addEventListener("click", () => {

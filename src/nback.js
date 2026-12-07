@@ -1,8 +1,9 @@
 // Auditory n-back: the digit sequences of a block, and its scores.
 //
-// 0-back: a target is the block's target digit (named in the instruction). n ≥ 1: a target is a digit equal to the
-// one n items back. For n ≥ 2 a fixed number of lures (equal to the digit n-1 or n+1 back, but not n back) stop
-// familiarity alone from working. Every other item matches none of these, so the counts are exact.
+// 0-back: a target is the block's target digit (named in the instruction; a new one each block). n ≥ 1: a target is a
+// digit equal to the one n items back. For n ≥ 1 a fixed number of lures (equal to the digit n-1 or n+1 back, but not n
+// back; for 1-back that is the digit 2 back) stop familiarity alone from working. Every other item matches none of
+// these, so the counts are exact. One item in three is a target at every level, never more than two in a row.
 
 import { NBACK } from "./config.js";
 import { stream, shuffle, pick } from "./rng.js";
@@ -11,7 +12,7 @@ import { stream, shuffle, pick } from "./rng.js";
 export function nbackBlock(seed, block, n, items, cfg = NBACK) {
   const rng = stream(seed, "nback", block);
   const nTargets = Math.round(items * cfg.targetShare);
-  const nLures = n >= 2 ? cfg.lures : 0;
+  const nLures = n >= 1 ? cfg.lures : 0;
   const targetDigit = n === 0 ? pick(cfg.digits, rng) : null;
   for (let tries = 0; tries < 1000; tries++) {
     const r = attempt(n, items, nTargets, nLures, targetDigit, cfg, rng);
@@ -27,7 +28,8 @@ function attempt(n, items, nTargets, nLures, targetDigit, cfg, rng) {
   const targets = new Set(order.slice(0, nTargets));
   for (let i = 0, run = 0; i < items; i++) { run = targets.has(i) ? run + 1 : 0; if (run > cfg.maxTargetRun) return null; }
   // lures need both comparison items (n-1 and n+1 back) to exist, so the n+1 back one decides
-  const lures = new Set(order.slice(nTargets).filter((i) => i >= n + 1).slice(0, nLures));
+  // (in 1-back, not right after a target: the digit 2 back would equal the one 1 back, so it could only be a target)
+  const lures = new Set(order.slice(nTargets).filter((i) => i >= n + 1 && !(n === 1 && targets.has(i - 1))).slice(0, nLures));
   if (lures.size < nLures) return null;
 
   const d = [];
@@ -45,7 +47,7 @@ function attempt(n, items, nTargets, nLures, targetDigit, cfg, rng) {
       d.push(pick(options, rng));
       continue;
     }
-    const avoid = new Set([nBack, ...(n >= 2 ? near : [])]);
+    const avoid = new Set([nBack, ...near]);
     const options = cfg.digits.filter((x) => !avoid.has(x));
     d.push(pick(options, rng));
   }
@@ -57,10 +59,10 @@ export function isTarget(digits, i, n, targetDigit = null) {
   return n === 0 ? digits[i] === targetDigit : i >= n && digits[i] === digits[i - n];
 }
 
-/** Whether item `i` is a lure: n ≥ 2, not a target, and equal to the digit n-1 or n+1 back. */
+/** Whether item `i` is a lure: n ≥ 1, not a target, and equal to the digit n-1 back (n ≥ 2) or n+1 back. */
 export function isLure(digits, i, n) {
-  if (n < 2 || isTarget(digits, i, n)) return false;
-  return (i - (n - 1) >= 0 && digits[i] === digits[i - (n - 1)]) || (i - (n + 1) >= 0 && digits[i] === digits[i - (n + 1)]);
+  if (n < 1 || isTarget(digits, i, n)) return false;
+  return (n >= 2 && i - (n - 1) >= 0 && digits[i] === digits[i - (n - 1)]) || (i - (n + 1) >= 0 && digits[i] === digits[i - (n + 1)]);
 }
 
 /** The outcome of an item: hit, miss, false alarm or correct rejection. */

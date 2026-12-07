@@ -2,12 +2,13 @@
 
 A web presenter for validating the [Cognitive Workload Tool](https://github.com/pignoniG/cognitive_analysis_tool)
 (cwtool 2.0). It gives a graded cognitive load (an auditory n-back) while the light reaching the eye changes in
-known ways, on a monitor for eye-tracking glasses (Pupil Core, Pupil Neon) or inside a VR headset (Varjo XR-4,
-through WebXR). The same page, the same stimuli and the same files serve both.
+known ways, on a monitor for eye-tracking glasses (Pupil Core, Pupil Neon) or inside a VR headset (Meta Quest 3 with
+Pupil Neon, Varjo XR-4; through WebXR). The same page, the same stimuli and the same files serve both.
 
-**Status:** sessions run on a monitor (the control page and a full-screen stimulus window) or in a headset (WebXR,
-not yet tried on the Varjo): the calibration, two visual sets (solid colours, circle size) with natural scenes, the
-spoken n-back (1- to 3-back) with responses and scores, a separate n-back practice, and the logs. It can also run in
+**Status:** sessions run on a monitor (the control page and a full-screen stimulus window) or in a headset (WebXR):
+the calibration, the spoken n-back (0- to 2-back) in six 3.5 min blocks, each with a gray reference and five grayscale
+or equal-luminance colour steps (the December 2026 design, Group Fields), a gaze check at the start and at the end,
+and the logs. Group Scenes (natural scenes) is not built yet. It can also run in
 Docker on a server. See [docs/design.md](docs/design.md), [docs/running.md](docs/running.md) and
 [docs/deploying.md](docs/deploying.md).
 

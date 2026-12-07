@@ -16,6 +16,9 @@ export const CUE_TIMES = { phrase: 0.3, start: -1.25, end: -2.5 };
 /** Keys that count as a response: Space, Enter, and the keys presentation clickers send. */
 export const RESPONSE_KEYS = new Set([" ", "Enter", "PageDown", "PageUp", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "b", "B", "."]);
 
+/** The response source of a key press, for the log: "key Space", "key PageDown", … */
+export const keySource = (e) => `key ${e.key === " " ? "Space" : e.key}`;
+
 /**
  * Every audio cue of a plan, in time order: `{ e, id, kind, phase, block?, item? }`, with `e` on the session clock.
  * Each rest (and the baseline and final rest) opens with the rest phrase; each instruction with the next block's
@@ -61,7 +64,7 @@ export class TaskRun {
     this.next = 0;                         // first cue not yet scheduled
     this.blocks = new Map(all.map((b) => [blockKey(b), {
       block: b.block, n: b.level, targetDigit: b.targetDigit, scored: false, practice: !!b.practice,
-      items: b.items.map((it) => ({ ...it, onsetPerf: null, windowEnd: null, responsePerf: null, extra: 0, interrupted: false, written: false })),
+      items: b.items.map((it) => ({ ...it, onsetPerf: null, windowEnd: null, responsePerf: null, source: null, extra: 0, interrupted: false, written: false })),
     }]));
     this.scheduled = [];                   // cues with a pending or playing sound: { cue, handle }
     this.stray = 0;                        // presses outside any item's window
@@ -91,13 +94,14 @@ export class TaskRun {
     this.#closeWindows(t);
   }
 
-  /** A response at `timeStamp` (performance clock, as on the key event). Returns what it was counted as. */
-  press(timeStamp) {
+  /** A response at `timeStamp` (performance clock, as on the key event) from `source`. Returns what it was counted as. */
+  press(timeStamp, source = null) {
     for (const b of this.blocks.values()) {
       for (const it of b.items) {
         if (it.onsetPerf !== null && !it.written && timeStamp >= it.onsetPerf && timeStamp < it.windowEnd) {
           if (it.responsePerf === null) {
             it.responsePerf = timeStamp;
+            it.source = source;
             if (b.practice) this.audio.feedback?.(it.target);      // practice only: a high tone for a hit, a low one for a false alarm
             return "response";
           }

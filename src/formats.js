@@ -34,40 +34,42 @@ export const eventLogRow = (label, startMs, endMs) => csvRow(eventCells(label, s
 const rgbCells = (rgb) => (rgb ? rgb : [null, null, null]);
 
 export const VISUAL_LOG_HEADER = [
-  ...EVENT_LOG_HEADER, "segment", "step", "condition", "variant", "change",
-  "field_r", "field_g", "field_b", "target_r", "target_g", "target_b", "target_diameter_deg", "colour", "scene",
-  "Y_gaze", "Y_field", "L_gaze_cd_m2", "L_field_cd_m2", "planned_start_s", "planned_duration_s",
+  ...EVENT_LOG_HEADER, "block", "n", "step", "condition", "variant", "change",
+  "field_r", "field_g", "field_b", "colour", "scene", "settle_s",
+  "Y_gaze", "Y_field", "L_gaze_cd_m2", "L_field_cd_m2", "planned_start_s", "planned_duration_s", "gaze_az_deg", "gaze_el_deg", "gaze_x", "gaze_y",
 ];
 
 /**
- * One visual_log row for a step shown from `startMs` to `endMs`. `Y_gaze` and `Y_field` are the nominal
+ * One visual_log row for a step shown from `startMs` to `endMs`. `block` and `n` are the n-back block the step is in
+ * (empty outside the blocks); `condition` is constant, reference, gray, colour, gaze_check or calibration; `settle_s` the
+ * seconds at the step's start the analysis leaves out (30 of the reference, 10 of a field step). `Y_gaze` and `Y_field` are the nominal
  * luminances of the gaze circle and of the whole field, and the `L_` columns the measured ones (with a display
  * profile); the renderer works them out because they depend on the display.
  */
 export const visualLogRow = (step, startMs, endMs, { yGaze = null, yField = null, lGaze = null, lField = null } = {}) =>
   csvRow([
-    ...eventCells(step.type, startMs, endMs), step.segment, step.step, step.type, step.variant, step.change,
-    ...rgbCells(step.field), ...rgbCells(step.target?.rgb), step.target?.diameter ?? null, step.colour, step.scene,
-    yGaze, yField, lGaze, lField, step.start, step.duration,
+    ...eventCells(step.type, startMs, endMs), step.block ?? null, step.level ?? null, step.step, step.type, step.variant, step.change,
+    ...rgbCells(step.field), step.colour, step.scene, step.settle ?? null,
+    yGaze, yField, lGaze, lField, step.start, step.duration, step.gaze?.az ?? null, step.gaze?.el ?? null, step.gaze?.x ?? null, step.gaze?.y ?? null,
   ]);
 
 export const NBACK_LOG_HEADER = [
   "block", "n", "item", "digit", "target", "lure", "target_digit", "onset_unix_ms", "response_unix_ms", "rt_ms",
-  "outcome", "extra_presses", "interrupted",
+  "outcome", "extra_presses", "interrupted", "response_source",
 ];
 
 /** One nback_log row. `it` is the generated item plus what happened: `{ onsetMs, responseMs, extra }`. */
 export const nbackLogRow = (block, n, item, it, targetDigit, outcome) => {
   const rt = it.responseMs != null ? Math.round(it.responseMs - it.onsetMs) : null;
   return csvRow([block, n, item, it.digit, it.target ? 1 : 0, it.lure ? 1 : 0, targetDigit, Math.round(it.onsetMs),
-    it.responseMs != null ? Math.round(it.responseMs) : null, rt, outcome, it.extra || 0, it.interrupted ? 1 : 0]);
+    it.responseMs != null ? Math.round(it.responseMs) : null, rt, outcome, it.extra || 0, it.interrupted ? 1 : 0, it.source ?? null]);
 };
 
-/** Folder name of a session: `<participant>_<screen|vr>[_set<A|B>]_<YYYY-MM-DD_HH-MM-SS>`, safe for any file system. */
-export function sessionFolder(participant, mode, unixMs, set = null) {
+/** Folder name of a session: `<participant>_<screen|vr|practice>_<YYYY-MM-DD_HH-MM-SS>`, safe for any file system. */
+export function sessionFolder(participant, mode, unixMs) {
   const d = new Date(unixMs);
   const safe = String(participant).trim().replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "anonymous";
-  return `${safe}_${mode}${set ? `_set${set}` : ""}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
+  return `${safe}_${mode}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

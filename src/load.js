@@ -1,8 +1,8 @@
-// The load timeline: baseline, then the n-back blocks (each after a spoken instruction, with rests between),
-// then a final rest. The order of the levels is two seeded permutations, the second not starting with the level
-// that ended the first.
+// The load timeline: baseline, then the n-back blocks (each after a spoken instruction, with rests between), then the
+// second gaze check and a final rest. The order of the levels is two seeded permutations (the two halves), the second
+// not starting with the level that ended the first.
 
-import { SESSION } from "./config.js";
+import { SESSION, GAZE_CHECK } from "./config.js";
 import { stream, shuffle } from "./rng.js";
 
 export const blockLabel = (n) => `${n}-back`;
@@ -22,10 +22,10 @@ export function loadOrder(seed, cfg = SESSION) {
 
 /**
  * The planned phases for `seed`, contiguous from 0: `{ label, kind, start, duration, level?, block?, round? }`.
- * `kind` is baseline, instruction, block, rest or final; `level` is the n of the block an instruction or block
+ * `kind` is baseline, instruction, block, rest, gaze or final; `level` is the n of the block an instruction or block
  * belongs to; `block` numbers the blocks from 1.
  */
-export function loadTimeline(seed, cfg = SESSION) {
+export function loadTimeline(seed, cfg = SESSION, gc = GAZE_CHECK) {
   const phases = [];
   let t = 0;
   const add = (label, kind, duration, extra = {}) => { phases.push({ label, kind, start: t, duration, ...extra }); t += duration; };
@@ -37,12 +37,12 @@ export function loadTimeline(seed, cfg = SESSION) {
     add("Instruction", "instruction", cfg.instruction, { level, block, round: r + 1 });
     add(blockLabel(level), "block", cfg.block, { level, block, round: r + 1 });
   }));
+  if (gc.atEnd) add("Gaze check", "gaze", gazeCheckLength(gc));
   add("Final rest", "final", cfg.finalRest);
   return phases;
 }
 
-export const totalDuration = (phases) => phases.reduce((s, p) => s + p.duration, 0);
+/** The gaze check's length: the tone and its gray, then the places. */
+export const gazeCheckLength = (gc = GAZE_CHECK) => gc.cueSeconds + gc.points.length * gc.seconds;
 
-/** The load state of a phase, for balancing the visual timeline: "rest" for everything but the blocks, else the
- *  block's label. */
-export const loadState = (phase) => (phase.kind === "block" ? phase.label : "rest");
+export const totalDuration = (phases) => phases.reduce((s, p) => s + p.duration, 0);

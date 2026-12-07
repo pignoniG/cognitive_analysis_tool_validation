@@ -1,13 +1,14 @@
 // The stimulus, drawn with three.js for both the monitor and the headset.
 //
 // No shading and no tone mapping, so every pixel shows the requested sRGB value (as in the calibration presenter).
-// Head-locked parts hang from the camera: the uniform field (a sphere around the eye), the target disc and the
-// fixation point, both one unit in front of the eye, so a disc of angular diameter θ has radius tan(θ/2). In the
+// Head-locked parts hang from the camera: the uniform field (a sphere around the eye) and the gaze check's point, one
+// unit in front of the eye, so a disc of angular diameter θ has radius tan(θ/2). There is no fixation marker: the point
+// is shown only during the gaze checks. In the
 // headset a natural scene is a panorama in the world, turned so its view direction is ahead when the scene starts. On
 // the monitor (`flat`) it is a rectilinear crop of the panorama, a flat picture one unit ahead of the fixed camera,
 // sized by its field of view: the same pixels per degree as the source, and no sphere to resample.
 
-import { FIXATION, GAZE_CHECK } from "./config.js";
+import { GAZE_CHECK } from "./config.js";
 import { rad } from "./geometry.js";
 import { rngFrom } from "./rng.js";
 
@@ -43,33 +44,28 @@ export function createStage(THREE, renderer, { scenes = {}, flat = false } = {})
   view.position.z = -1;
   view.visible = false;
 
-  const targetMat = material();
-  const target = layer(new THREE.Mesh(new THREE.CircleGeometry(1, 256), targetMat), 2, camera);
-  target.position.z = -1;
-  target.visible = false;
-
-  const r0 = Math.tan(rad(FIXATION.diameter / 2)), r1 = Math.tan(rad(FIXATION.diameter / 2 + FIXATION.outline));
+  const r0 = Math.tan(rad(GAZE_CHECK.diameter / 2)), r1 = Math.tan(rad(GAZE_CHECK.diameter / 2 + GAZE_CHECK.ring));
   const outlineMat = material(), dotMat = material();
-  setColour(outlineMat, FIXATION.stroke);
-  setColour(dotMat, FIXATION.fill);
+  setColour(outlineMat, GAZE_CHECK.stroke);
+  setColour(dotMat, GAZE_CHECK.centre);
   const outline = layer(new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64), outlineMat), 3, camera);
   const dot = layer(new THREE.Mesh(new THREE.CircleGeometry(r0, 64), dotMat), 4, camera);
   outline.position.z = dot.position.z = -1;
-  // The gaze check moves the fixation point to a direction (az, el) on the plane one unit ahead, larger and with a white centre.
-  const placeFixation = (gaze) => {
-    const k = gaze ? GAZE_CHECK.diameter / FIXATION.diameter : 1;
+  // The gaze check's point, at a direction (az, el) on the plane one unit ahead (headset) or a place on the screen.
+  const placePoint = (gaze) => {
+    outline.visible = dot.visible = !!gaze;
+    if (!gaze) return;
     let x, y;
     if (gaze && gaze.x !== undefined) {         // monitor: a fraction of the screen, as the calibration presenter places it
       const h = Math.tan(rad(camera.fov / 2));
       x = (2 * gaze.x - 1) * h * camera.aspect;
       y = (1 - 2 * gaze.y) * h;
     } else {                                    // headset: a direction from the head
-      const az = rad(gaze?.az ?? 0), el = rad(gaze?.el ?? 0);
+      const az = rad(gaze.az ?? 0), el = rad(gaze.el ?? 0);
       x = Math.tan(az);
       y = Math.tan(el) / Math.cos(az);
     }
-    for (const m of [outline, dot]) { m.position.set(x, y, -1); m.scale.set(k, k, 1); }
-    setColour(dotMat, gaze ? GAZE_CHECK.centre : FIXATION.fill);
+    for (const m of [outline, dot]) m.position.set(x, y, -1);
   };
 
   const textures = new Map();
@@ -126,13 +122,7 @@ export function createStage(THREE, renderer, { scenes = {}, flat = false } = {})
         field.visible = true;
         pano.visible = false;
       }
-      placeFixation(step.gaze ?? null);
-      target.visible = !!step.target;
-      if (step.target) {
-        setColour(targetMat, step.target.rgb);
-        const r = Math.tan(rad(step.target.diameter / 2));
-        target.scale.set(r, r, 1);
-      }
+      placePoint(step.gaze ?? null);
       current = step;
     },
     /** Screen mode: a camera whose vertical field is the canvas's real angular height. */
@@ -140,7 +130,7 @@ export function createStage(THREE, renderer, { scenes = {}, flat = false } = {})
       camera.fov = vfov;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      if (current?.gaze) placeFixation(current.gaze);      // a screen place follows the canvas
+      if (current?.gaze) placePoint(current.gaze);      // a screen place follows the canvas
     },
     dispose() {
       for (const t of textures.values()) t.dispose();

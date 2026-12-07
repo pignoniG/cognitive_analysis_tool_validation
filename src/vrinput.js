@@ -19,6 +19,11 @@ export function describeHeadset(vr, running = false) {
   if (!sources.length) {
     return { text: `${head}; NO CONTROLLER listed by the headset session (view: ${vr.visibility ?? "unknown"}): the trigger will not register; use the keyboard clicker`, warn: true };
   }
+  const hands = sources.filter((x) => x.tracked_hand);
+  if (hands.length) {
+    return { text: `${head}; HAND TRACKING IS ON (${hands.map((x) => x.hand || "?").join(", ")} hand seen): a pinch would count as a press. ` +
+      "Turn hand tracking off in the headset's settings and use the controller", warn: true };
+  }
   const parts = [`${sources.length} controller${sources.length === 1 ? "" : "s"} (${sources.map((x) => x.hand || "?").join(", ")}), ` +
     `trigger presses seen: ${select}${polled ? ` (+${polled} read from the gamepad)` : ""}`];
   if (counts(input.by_hand)) parts.push(`by hand: ${counts(input.by_hand)}`);

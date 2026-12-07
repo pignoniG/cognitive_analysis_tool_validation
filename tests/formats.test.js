@@ -23,16 +23,20 @@ test("event_log has cwtool's columns", () => {
 });
 
 test("visual_log and nback_log rows fill their headers", () => {
-  const step = { segment: 3, step: 2, type: "target_size", variant: "dark", change: "target_size", field: [36, 36, 36],
-    target: { rgb: [255, 255, 255], diameter: 8 }, colour: null, scene: null, start: 70.4, duration: 6.1 };
-  const v = visualLogRow(step, 1e12, 1e12 + 6100, { yGaze: 0.1 }).trim().split(",");
+  const step = { segment: 3, step: 2, type: "reference", variant: "bright", change: "field", field: [128, 128, 128],
+    target: null, colour: "Gray 128 (reference)", scene: null, start: 70.4, duration: 60, block: 3, level: 2, settle: 30 };
+  const v = visualLogRow(step, 1e12, 1e12 + 60000, { yGaze: 0.1 }).trim().split(",");
   assert.equal(v.length, VISUAL_LOG_HEADER.length);
-  assert.equal(v[VISUAL_LOG_HEADER.indexOf("target_diameter_deg")], "8");
-  assert.equal(v[VISUAL_LOG_HEADER.indexOf("Y_gaze")], "0.1");
+  const at = (c) => v[VISUAL_LOG_HEADER.indexOf(c)];
+  assert.deepEqual([at("block"), at("n"), at("condition"), at("settle_s"), at("Y_gaze"), at("gaze_az_deg")], ["3", "2", "reference", "30", "0.1", ""]);
+  const gaze = visualLogRow({ type: "gaze_check", step: 3, field: [128, 128, 128], gaze: { u: -1, v: -1, az: -15, el: 12 }, start: 0, duration: 3 }, 0, 3000)
+    .trim().split(",");
+  assert.deepEqual([gaze[VISUAL_LOG_HEADER.indexOf("gaze_az_deg")], gaze[VISUAL_LOG_HEADER.indexOf("gaze_el_deg")]], ["-15", "12"]);
 
-  const n = nbackLogRow(2, 3, 14, { digit: 7, target: true, lure: false, onsetMs: 1000.4, responseMs: 1612.9 }, null, "hit")
+  const n = nbackLogRow(2, 3, 14, { digit: 7, target: true, lure: false, onsetMs: 1000.4, responseMs: 1612.9, source: "trigger right" }, null, "hit")
     .trim().split(",");
   assert.equal(n.length, NBACK_LOG_HEADER.length);
+  assert.equal(n[NBACK_LOG_HEADER.indexOf("response_source")], "trigger right");
   assert.equal(n[NBACK_LOG_HEADER.indexOf("rt_ms")], "613");
 });
 
@@ -56,6 +60,9 @@ test("the headset line tells whether the trigger will register", async () => {
   assert.equal(describeHeadset(silent, true).warn, true);
   assert.equal(describeHeadset(silent, false).warn, false);
   assert.ok(describeHeadset(silent).text.includes("1 controller (right)") && describeHeadset(silent).text.includes("hides the controllers"));
+  // a hand seen by hand tracking: a pinch would be a press, so it is a warning before the session too
+  const hands = describeHeadset({ visibility: "visible", input: { sources: [{ hand: "right", tracked_hand: true }] } }, false);
+  assert.ok(hands.warn && hands.text.includes("HAND TRACKING IS ON"));
 });
 
 test("the headset's session starts on the classic layer unless asked otherwise, and the function is put back", async () => {

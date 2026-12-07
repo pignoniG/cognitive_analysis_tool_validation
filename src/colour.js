@@ -23,20 +23,26 @@ export const gray = (v) => [v, v, v];
 /** Nominal relative luminance (0–1) of an [r, g, b] colour. */
 export const nominalY = ([r, g, b]) => PHOTOPIC[0] * toLinear(r) + PHOTOPIC[1] * toLinear(g) + PHOTOPIC[2] * toLinear(b);
 
-/** The colour with luminance `Y` that uses only `channels` (indices 0–2), all at the same level; null if out of
- *  gamut (e.g. blue alone cannot reach more than Y = 0.0722). */
+/** The most saturated colour of a hue with luminance `Y`: the hue's `channels` (indices 0–2) at one level and the
+ *  others at 0, or, when the hue alone cannot reach `Y` (blue alone stops at Y = 0.0722), its channels at full and the
+ *  others raised together just enough (the hue mixed with white, so paler). Null only if `Y` is above white. */
 export function equalLuminance(Y, channels) {
-  const lin = Y / channels.reduce((s, c) => s + PHOTOPIC[c], 0);
-  if (lin > 1 + 1e-9) return null;
-  const v = toByte(Math.min(1, lin));
-  return [0, 1, 2].map((c) => (channels.includes(c) ? v : 0));
+  const w = channels.reduce((s, c) => s + PHOTOPIC[c], 0);
+  if (Y > 1 + 1e-9) return null;
+  const [hue, rest] = Y <= w ? [Y / w, 0] : [1, (Y - w) / (1 - w)];
+  return [0, 1, 2].map((c) => toByte(channels.includes(c) ? hue : rest));
 }
 
-const HUES = { gray: [0, 1, 2], red: [0], green: [1], blue: [2], yellow: [0, 1], cyan: [1, 2], magenta: [0, 2] };
+/** Whether a hue reaches `Y` without being mixed with white. */
+export const saturatedAt = (Y, channels) => Y <= channels.reduce((s, c) => s + PHOTOPIC[c], 0) + 1e-9;
 
-/** The equal-luminance colour sets of the design (condition 4): `dim` at the luminance of full blue, `bright` at
- *  that of full red (where blue is out of gamut and left out). Each maps a name to [r, g, b]; gray comes first. */
-export const COLOUR_SETS = Object.fromEntries(Object.entries({ dim: PHOTOPIC[2], bright: PHOTOPIC[0] }).map(([name, Y]) => [
+export const HUES = { gray: [0, 1, 2], red: [0], green: [1], blue: [2], yellow: [0, 1], cyan: [1, 2], magenta: [0, 2] };
+
+/** The equal-luminance colour sets: `dim` at the luminance of full blue (its gray is 76), `bright` at the nominal
+ *  luminance of gray 182, where red, blue and magenta can only be reached mixed with white (paler). Each maps a hue
+ *  to [r, g, b]; gray comes first. The luminances are nominal (sRGB), not measured on the headset. */
+export const COLOUR_SETS = Object.fromEntries(Object.entries({ dim: PHOTOPIC[2], bright: nominalY(gray(182)) }).map(([name, Y]) => [
   name,
-  { Y, colours: Object.fromEntries(Object.entries(HUES).map(([h, ch]) => [h, equalLuminance(Y, ch)]).filter(([, rgb]) => rgb)) },
+  { Y, colours: Object.fromEntries(Object.entries(HUES).map(([h, ch]) => [h, equalLuminance(Y, ch)])),
+    paler: Object.keys(HUES).filter((h) => !saturatedAt(Y, HUES[h])) },
 ]));
