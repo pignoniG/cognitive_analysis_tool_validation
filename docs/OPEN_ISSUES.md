@@ -233,5 +233,17 @@ Each issue says where it is, why it matters, what the presenter currently does a
   and no light steps. Whether cwtool's *Load sequence…* and its gaze check read such a file, and use it to measure the
   gaze offset a second time (its drift over the session), is not checked.
 - **Now:** the file is written; the same places are also in `visual_log.csv` (`gaze_az_deg`, `gaze_el_deg`, `gaze_x`, `gaze_y`).
-- **Proposed:** load one in cwtool after the next pilot; if it is refused, accept gaze-only run files there.
-- **Status:** needs data.
+- **Checked (7 December 2026, a simulated session's two files in one folder, cwtool at master_v2.0):** cwtool reads the
+  end file's nine places (`calibration.gaze_targets`, with times and head directions), but it also takes the end file
+  for *the* calibration run file: `calibration.find_run_file` accepts any CSV with `onset_unix_ms` and r, g, b columns
+  and keeps the last by name, and `gaze_check_end_*` sorts after `calibration_run_*`. Then `load_sequence` fails on it
+  (IndexError: no light rows), `run_start_unix` gives None, so the main window does not place the calibration from the
+  folder, `alignment.log_colours` finds no light steps, and the gaze check and the clock alignment by saccades
+  (`gazecheck._run_file`, `alignment._gaze_targets`) use the end check instead of the opening one. Read alone, the
+  calibration run file is fine (30 steps, 9 places).
+- **Proposed:** in cwtool, `find_run_file` takes only a file with light rows (not phase `gaze`), and the end check is
+  read on purpose as a second gaze check (its own finder, its offset compared with the opening one's).
+- **Fixed in cwtool (7 December 2026, cwtool open issue 70):** `find_run_file` skips a file of gaze rows only, so both
+  files can be in the recording's folder; on the simulated session cwtool finds the calibration's run file (30 steps,
+  9 places). cwtool does not yet read the end check as a second gaze check.
+- **Status:** the misreading fixed; the second gaze check's reading open (a cwtool change).
