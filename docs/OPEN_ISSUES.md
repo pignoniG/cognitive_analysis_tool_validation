@@ -246,4 +246,6 @@ Each issue says where it is, why it matters, what the presenter currently does a
 - **Fixed in cwtool (7 December 2026, cwtool open issue 70):** `find_run_file` skips a file of gaze rows only, so both
   files can be in the recording's folder; on the simulated session cwtool finds the calibration's run file (30 steps,
   9 places). cwtool does not yet read the end check as a second gaze check.
-- **Status:** the misreading fixed; the second gaze check's reading open (a cwtool change).
+- **Read in cwtool (7 December 2026, cwtool open issue 71):** cwtool checks the end check as a second gaze check, reports
+  the drift between the two offsets, and when it is at most 2° moves the session's offset linearly between them.
+- **Status:** done in cwtool (the 2° limit to be checked on the pilots).
