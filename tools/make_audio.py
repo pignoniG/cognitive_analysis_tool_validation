@@ -271,7 +271,7 @@ def main() -> int:
             for name in names:
                 generate(kokoro, lang, name, root / lang / name)
         candidates_page(root)
-        print("Listen at audio_candidates/index.html (served by server.py)")
+        print("Listen at audio_candidates/index.html (open it in a browser from disk)")
         return 0
     chosen = {lang: next(iter(v)) for lang, v in VOICES.items()}
     for item in args.voice:
@@ -281,7 +281,7 @@ def main() -> int:
         chosen[lang] = name
     for lang, name in chosen.items():
         generate(kokoro, lang, name, ROOT / "assets" / "audio" / lang, keep_digits=VOICES[lang][name].get("digits") == "chatterbox")
-    print(f"Listen at {clips_page().relative_to(ROOT)} (served by server.py)")
+    print(f"Listen at {clips_page().relative_to(ROOT)} (open it in a browser from disk)")
     return 0
 
 

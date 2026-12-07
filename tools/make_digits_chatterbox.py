@@ -89,7 +89,7 @@ def main() -> int:
         }
         print(f"{word}: take {takes[d]}, {len(raw) / tts.sr:.2f} s generated, {len(clip) / tts.sr:.2f} s kept")
     manifest_path.write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
-    print(f"Listen at {M.clips_page().relative_to(ROOT)} (served by server.py)")
+    print(f"Listen at {M.clips_page().relative_to(ROOT)} (open it in a browser from disk)")
     return 0
 
 

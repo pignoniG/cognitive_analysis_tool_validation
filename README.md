@@ -49,7 +49,10 @@ pip install chatterbox-tts "setuptools<81" numpy
 python tools/make_digits_chatterbox.py     # the Italian digits (--takes 3=2 to change a take)
 ```
 
-Both print where to listen to the result (`audio_candidates/current.html`, served by `server.py`).
+Both print where to listen to the result: `audio_candidates/current.html` (every clip the sessions use) and, after
+`--candidates`, `audio_candidates/index.html`. Open them in a browser from disk (double-click them, or
+`open audio_candidates/current.html` on macOS). `server.py` does not serve them: it serves only the page's own files.
+The session clips themselves are at `http://localhost:8000/assets/audio/<it|en>/<clip>.wav` while it runs.
 
 ## Tests
 
