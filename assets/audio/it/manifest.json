@@ -162,13 +162,14 @@
    "generated": "2026-10-15"
   },
   "rest": {
-   "text": "Riposo. Tieni lo sguardo sul punto.",
+   "text": "Riposo.",
    "file": "rest.wav",
-   "duration_s": 2.36,
+   "duration_s": 0.7,
    "rms_dbfs": -23.0,
-   "peak_dbfs": -9.08,
+   "peak_dbfs": -9.83,
    "peak_limited": false,
-   "trimmed_lead_s": 0.23
+   "trimmed_lead_s": 0.22,
+   "regenerated": "2026-12-07 (no dot: the design has no fixation marker)"
   },
   "back_0_1": {
    "text": "Zero indietro. Premi quando senti il numero uno.",

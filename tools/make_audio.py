@@ -61,7 +61,7 @@ def phrases(lang: str) -> dict[str, str]:
     out = {f"digit_{i + 1}": f"{w.capitalize()}." for i, w in enumerate(d)}
     if lang == "it":
         out |= {
-            "rest": "Riposo. Tieni lo sguardo sul punto.",
+            "rest": "Riposo.",
             **{f"back_0_{i + 1}": f"Zero indietro. Premi quando senti il numero {w}." for i, w in enumerate(d)},
             "back_1": "Uno indietro. Premi quando un numero è uguale a quello appena prima.",
             "back_2": "Due indietro. Premi quando un numero è uguale a quello di due numeri fa.",
@@ -71,7 +71,7 @@ def phrases(lang: str) -> dict[str, str]:
         }
     else:
         out |= {
-            "rest": "Rest. Keep your eyes on the dot.",
+            "rest": "Rest.",
             **{f"back_0_{i + 1}": f"Zero back. Press when you hear the number {w}." for i, w in enumerate(d)},
             "back_1": "One back. Press when a number is the same as the one just before.",
             "back_2": "Two back. Press when a number is the same as the one two numbers ago.",

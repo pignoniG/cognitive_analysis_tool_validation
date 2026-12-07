@@ -90,13 +90,14 @@
    "trimmed_lead_s": 0.3901
   },
   "rest": {
-   "text": "Rest. Keep your eyes on the dot.",
+   "text": "Rest.",
    "file": "rest.wav",
-   "duration_s": 1.7993,
+   "duration_s": 0.4889,
    "rms_dbfs": -23.0,
-   "peak_dbfs": -5.8,
+   "peak_dbfs": -9.8,
    "peak_limited": false,
-   "trimmed_lead_s": 0.3108
+   "trimmed_lead_s": 0.3811,
+   "regenerated": "2026-12-07 (no dot: the design has no fixation marker)"
   },
   "back_0_1": {
    "text": "Zero back. Press when you hear the number one.",

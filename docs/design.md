@@ -151,7 +151,7 @@ judge the quality before the clips are used.
 
 | Phrase | English | Italiano |
 |---|---|---|
-| Baseline, rests | Rest. Keep your eyes on the dot. *(to be re-recorded: there is no dot any more)* | Riposo. Tieni lo sguardo sul punto. *(da rifare)* |
+| Baseline, rests | Rest. | Riposo. |
 | 0-back | Zero back. Press when you hear the number *five*. | Zero indietro. Premi quando senti il numero *cinque*. |
 | 1-back | One back. Press when a number is the same as the one just before. | Uno indietro. Premi quando un numero è uguale a quello appena prima. |
 | 2-back | Two back. Press when a number is the same as the one two numbers ago. | Due indietro. Premi quando un numero è uguale a quello di due numeri fa. |
@@ -256,11 +256,9 @@ adds about one frame. Frames longer than 1.5 times the median frame time are cou
 
 ## Open questions
 
-1. **The rest phrase** still says "keep your eyes on the dot" (Italian "tieni lo sguardo sul punto"); with no dot it
-   should be re-recorded, e.g. "Rest." / "Riposo." alone. *Until then: the old clip.*
-2. **The end gaze check's run file**: cwtool reads the calibration run file's gaze rows; whether it reads a run file with
+1. **The end gaze check's run file**: cwtool reads the calibration run file's gaze rows; whether it reads a run file with
    gaze rows only, to propose a second offset, is to be checked in cwtool.
-3. **Group Scenes**: its blocks (the reference and two scenes of 75 s), the eight scenes and the brightness rating after
+2. **Group Scenes**: its blocks (the reference and two scenes of 75 s), the eight scenes and the brightness rating after
    the session are not built.
 
 ## Build order
@@ -269,6 +267,6 @@ adds about one frame. Frames longer than 1.5 times the median frame time are cou
    practice, scene conversion.~~ Done (October and November 2026).
 2. ~~The December 2026 rework: 0- to 2-back, block-locked visual sequence with references, bright set at gray 182, no
    fixation marker, end gaze check, response sources.~~ Done.
-3. Re-record the rest phrase (open question 1).
+3. ~~Re-record the rest phrase without the dot.~~ Done: "Rest." / "Riposo." (7 December 2026).
 4. Display characterisation and the display profile.
 5. Group Scenes.

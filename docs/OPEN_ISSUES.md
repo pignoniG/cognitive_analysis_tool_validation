@@ -221,10 +221,10 @@ Each issue says where it is, why it matters, what the presenter currently does a
 - **Where:** `assets/audio/*/rest.wav` ("Rest. Keep your eyes on the dot." / "Riposo. Tieni lo sguardo sul punto.").
 - **Problem (7 December 2026):** the reworked design shows no fixation marker (free gaze); the rest phrase, played at the
   baseline, every rest and the final rest, still asks the participant to look at the dot.
-- **Now:** the old clip plays.
-- **Proposed:** re-record it as "Rest." / "Riposo." with `tools/make_audio.py` (Kokoro, the same voices), and check that
-  it still fits before the next cue.
-- **Status:** open.
+- **Done (7 December 2026):** re-recorded as "Rest." (0.49 s, af_heart) and "Riposo." (0.70 s, im_nicola) with
+  `tools/make_audio.py`'s text, model and levelling (−23 dBFS RMS); only the `rest` clips and their manifest entries were
+  regenerated, every other clip is unchanged. The tests check that no clip runs into the next cue.
+- **Status:** fixed.
 
 ### 18. cwtool and the second gaze check's run file
 - **Where:** `gaze_check_end_*.csv` (written by `src/presenter.js` with `CalibrationRun`, type `gaze_check`); cwtool's
