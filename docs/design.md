@@ -41,6 +41,15 @@ check, scrambled by the participant code as in the calibration presenter (`cwtoo
 code)`). It is saved as `calibration_run_*.csv` in the presenter's run format. No fixation point is shown (as in the
 standalone presenter; until December 2026 this tool showed one).
 
+**The calibration's texts** (December 2026, asked by the Deep Blue team; `src/texts.js`, in the session's language): the
+only texts on the field, light gray (235) on the gray, at most 40° wide, lines 1.6° high, fixed to the head in the
+headset. Before Start, the idle gray shows the instructions (the calibration is starting; follow the dot; then the field
+changes brightness and colour, keep the eyes on the centre and try not to close them; it takes about 5 minutes and the end
+is announced), until the operator starts the session, so the reading time is the participant's and the recording is
+unchanged. After the calibration, the first 10 s of the baseline show "Calibration finished. Now rest and look ahead: the
+task will start shortly." on the same gray (a step of their own in `visual_log.csv`, colour `Baseline (calibration end
+message)`), inside the 30 s the analysis leaves out for the pupil to recover.
+
 **Gaze check** (28 s, right after the lead-in): a tone (880 Hz, 0.2 s), 1 s of gray, then a point 1.6° across (white
 centre, black ring) through 9 places, 3 s each, the centre first: in the headset ±15° × ±12° from straight ahead, fixed
 to the head; on a monitor ±0.35 of the screen from its centre. The run file logs each place, so cwtool can check the
@@ -256,9 +265,7 @@ adds about one frame. Frames longer than 1.5 times the median frame time are cou
 
 ## Open questions
 
-1. **The end gaze check's run file**: cwtool reads the calibration run file's gaze rows; whether it reads a run file with
-   gaze rows only, to propose a second offset, is to be checked in cwtool.
-2. **Group Scenes**: its blocks (the reference and two scenes of 75 s), the eight scenes and the brightness rating after
+1. **Group Scenes**: its blocks (the reference and two scenes of 75 s), the eight scenes and the brightness rating after
    the session are not built.
 
 ## Build order

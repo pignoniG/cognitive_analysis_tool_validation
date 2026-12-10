@@ -89,3 +89,13 @@ export const GAZE_CHECK = {
   // pupil's response to the sound is over before the places (and long before the light steps, which the fits use).
   cueSeconds: 1, cueHz: 880, cueLength: 0.2,
 };
+
+// The texts on the field (src/texts.js): the calibration's instructions before Start, its end message over the first
+// endSeconds of the baseline. Head-locked in the headset, centred on the monitor; widthDeg wide at most (less on a monitor
+// too narrow for it), light on the gray.
+export const TEXT = {
+  endSeconds: 10,
+  widthDeg: 40,
+  lineDeg: 1.6,         // the height of a line, deg
+  colour: [235, 235, 235],
+};

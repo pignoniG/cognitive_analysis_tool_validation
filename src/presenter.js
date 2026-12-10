@@ -3,6 +3,7 @@
 // pass on the experimenter's commands; it reports back through `emit` with the messages the control page reads:
 // display, audio, started, status, score and done.
 
+import { textLines } from "./texts.js";
 import { APP_VERSION, VISUAL, GAZE_CHECK } from "./config.js";
 import { createStage } from "./stage.js";
 import { stepLuminance, GAZE_RADIUS } from "./geometry.js";
@@ -61,6 +62,7 @@ export class Presenter {
     this.pressSources = null;
     this.lastSource = null;
     this.loadAudio(config.language);
+    this.idle();
     if (usesScenes(plan)) this.loadScenes();
     else this.emit({ type: "scenes", scenes: { loaded: false, unused: true, error: null, count: 0 } });
   }
@@ -97,7 +99,19 @@ export class Presenter {
   }
 
   /** Show one step of the plan (not during a session). */
-  preview(step) { if (!this.running) this.stage.show(step, { headYaw: this.headYaw() }); }
+  preview(step) { if (!this.running) this.stage.show(step, { headYaw: this.headYaw(), text: this.textOf(step) }); }
+
+  /** The lines of the text `step` shows, in the session's language (null: none). */
+  textOf(step) {
+    if (!step?.text) return null;
+    const calibration = this.plan?.pre?.calibration;
+    return textLines(step.text, this.config?.language, { minutes: calibration ? Math.round(calibration.duration / 60) : null });
+  }
+
+  /** Before Start: the idle gray, with the calibration's instructions when the session opens with it. */
+  idle() {
+    this.stage.show(IDLE, { text: this.plan?.pre?.calibration && !this.running ? this.textOf({ text: "calibration_intro" }) : null });
+  }
 
   note(text) {
     this.notes.push({ unix_ms: Date.now(), session_s: this.run ? this.run.elapsed(performance.now()) : null, note: text });
@@ -145,7 +159,7 @@ export class Presenter {
     const task = this.task = new TaskRun(this.plan, { audio: this.audio, sink, onScore: (score) => this.emit({ type: "score", score }) });
     this.run = new SessionRun(this.plan, {
       show: (step) => {
-        this.stage.show(step, { headYaw: this.headYaw() });
+        this.stage.show(step, { headYaw: this.headYaw(), text: this.textOf(step) });
         if (step.cue && !this.audio.cue({ hz: GAZE_CHECK.cueHz, length: GAZE_CHECK.cueLength })) {
           const run = step.type === "gaze_check" ? this.gazeEnd : this.calibration;
           if (run) run.cueMissed = true;

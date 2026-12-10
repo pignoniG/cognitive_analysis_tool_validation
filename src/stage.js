@@ -8,7 +8,7 @@
 // the monitor (`flat`) it is a rectilinear crop of the panorama, a flat picture one unit ahead of the fixed camera,
 // sized by its field of view: the same pixels per degree as the source, and no sphere to resample.
 
-import { GAZE_CHECK } from "./config.js";
+import { GAZE_CHECK, TEXT } from "./config.js";
 import { rad } from "./geometry.js";
 import { rngFrom } from "./rng.js";
 
@@ -68,6 +68,55 @@ export function createStage(THREE, renderer, { scenes = {}, flat = false } = {})
     for (const m of [outline, dot]) m.position.set(x, y, -1);
   };
 
+  // A text on the field (the calibration's instructions and end message): lines drawn on a canvas, on a plane one unit
+  // ahead fixed to the head (headset) or centred on the screen, TEXT.widthDeg wide at most.
+  const textCanvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+  let textTexture = null;                       // a new one for each text: its canvas changes size
+  const textMat = material({ transparent: true });
+  const textPlane = layer(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), textMat), 5, camera);
+  textPlane.position.z = -1;
+  textPlane.visible = false;
+  let textShown = null, textAspect = 1;
+  const fitText = () => {
+    let w = 2 * Math.tan(rad(TEXT.widthDeg / 2));
+    if (flat) w = Math.min(w, 0.9 * 2 * Math.tan(rad(camera.fov / 2)) * camera.aspect);
+    textPlane.scale.set(w, w * textAspect, 1);
+  };
+  const setText = (lines) => {
+    const key = lines ? lines.join("\n") : null;
+    if (key === textShown) return;
+    textShown = key;
+    textPlane.visible = !!lines && !!textCanvas;
+    if (!textPlane.visible) return;
+    const width = 2048;
+    const line = Math.round(width * Math.tan(rad(TEXT.lineDeg)) / (2 * Math.tan(rad(TEXT.widthDeg / 2))));
+    textCanvas.width = width;
+    textCanvas.height = Math.ceil(line * (lines.length + 0.5));
+    const g = textCanvas.getContext("2d");
+    g.clearRect(0, 0, textCanvas.width, textCanvas.height);
+    g.fillStyle = `rgb(${TEXT.colour.join(",")})`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const fit = (text, size) => {               // a line too long for the width is drawn smaller
+      g.font = `${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+      const m = g.measureText(text).width;
+      return m > 0.96 * width ? size * 0.96 * width / m : size;
+    };
+    const size = Math.min(...lines.filter(Boolean).map((l) => fit(l, Math.round(line * 0.62))));
+    g.font = `${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    lines.forEach((l, k) => g.fillText(l, width / 2, line * (k + 0.75)));
+    textAspect = textCanvas.height / textCanvas.width;
+    textTexture?.dispose();
+    textTexture = new THREE.Texture(textCanvas);
+    textTexture.colorSpace = THREE.SRGBColorSpace;
+    textTexture.generateMipmaps = false;
+    textTexture.minFilter = THREE.LinearFilter;
+    textTexture.needsUpdate = true;
+    textMat.map = textTexture;
+    textMat.needsUpdate = true;
+    fitText();
+  };
+
   const textures = new Map();
   const textureFor = (id) => {
     if (!textures.has(id)) {
@@ -96,8 +145,10 @@ export function createStage(THREE, renderer, { scenes = {}, flat = false } = {})
       current = null;
       if (shown?.scene) this.show(shown);
     },
-    /** Show `step`. `headYaw` (radians) turns a panorama so its view direction is straight ahead. */
-    show(step, { headYaw = 0 } = {}) {
+    /** Show `step`. `headYaw` (radians) turns a panorama so its view direction is straight ahead; `text`, lines to
+     *  write on it (null: none). */
+    show(step, { headYaw = 0, text = null } = {}) {
+      setText(text);
       if (step.scene) {
         if (current?.scene !== step.scene) {
           const sc = scenes[step.scene];
@@ -131,9 +182,11 @@ export function createStage(THREE, renderer, { scenes = {}, flat = false } = {})
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       if (current?.gaze) placePoint(current.gaze);      // a screen place follows the canvas
+      fitText();
     },
     dispose() {
       for (const t of textures.values()) t.dispose();
+      textTexture?.dispose();
       scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     },
   };

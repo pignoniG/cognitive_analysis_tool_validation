@@ -213,3 +213,33 @@ test("the gaze check at the end has a run file of its own, gaze rows only", () =
   assert.deepEqual(table.slice(2).map((r) => [r[14], r[15]].map(Number)), GAZE_CHECK.points);
   assert.equal(Number(table[1][8]), 0);                                // planned from the check's start
 });
+
+test("after the calibration, the baseline opens with its end message for TEXT.endSeconds", async () => {
+  const { makePlan } = await import("../src/plan.js");
+  const { TEXT, SESSION } = await import("../src/config.js");
+  const { textLines } = await import("../src/texts.js");
+  const plan = makePlan("DBL001");
+  const base = plan.visual.steps.filter((s) => s.type === "constant" && s.colour.startsWith("Baseline"));
+  assert.equal(base.length, 2);
+  assert.equal(base[0].text, "calibration_end");
+  assert.equal(base[0].duration, TEXT.endSeconds);
+  assert.equal(base[0].start, plan.pre.duration);
+  assert.equal(base[1].text, undefined);
+  assert.equal(base[1].start, base[0].start + TEXT.endSeconds);
+  assert.equal(base[0].duration + base[1].duration, SESSION.baseline);
+  assert.deepEqual(base[0].field, base[1].field);
+  // the steps still cover the session back to back
+  const steps = plan.visual.steps;
+  for (let k = 1; k < steps.length; k++) assert.ok(Math.abs(steps[k].start - (steps[k - 1].start + steps[k - 1].duration)) < 1e-9);
+  // without the calibration, no message
+  const plain = makePlan("DBL001", { calibration: false });
+  assert.equal(plain.visual.steps.filter((s) => s.text).length, 0);
+  // the texts, in both languages, with the calibration's length
+  const minutes = Math.round(plan.pre.calibration.duration / 60);
+  assert.equal(minutes, 5);
+  for (const lang of ["it", "en"]) {
+    assert.ok(textLines("calibration_intro", lang, { minutes }).some((l) => l.includes("5")));
+    assert.ok(textLines("calibration_end", lang).length >= 1);
+  }
+  assert.deepEqual(textLines("calibration_end", "xx"), textLines("calibration_end", "it"));
+});
