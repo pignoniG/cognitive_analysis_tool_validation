@@ -1,5 +1,5 @@
 // The load timeline: baseline, then the n-back blocks (each after a spoken instruction, with rests between), then the
-// second gaze check and a final rest. The order of the levels is two seeded permutations (the two halves), the second
+// announcement of the second gaze check, the gaze check and a final rest. The order of the levels is two seeded permutations (the two halves), the second
 // not starting with the level that ended the first.
 
 import { SESSION, GAZE_CHECK } from "./config.js";
@@ -22,7 +22,7 @@ export function loadOrder(seed, cfg = SESSION) {
 
 /**
  * The planned phases for `seed`, contiguous from 0: `{ label, kind, start, duration, level?, block?, round? }`.
- * `kind` is baseline, instruction, block, rest, gaze or final; `level` is the n of the block an instruction or block
+ * `kind` is baseline, instruction, block, rest, gaze_intro, gaze or final; `level` is the n of the block an instruction or block
  * belongs to; `block` numbers the blocks from 1.
  */
 export function loadTimeline(seed, cfg = SESSION, gc = GAZE_CHECK) {
@@ -37,7 +37,10 @@ export function loadTimeline(seed, cfg = SESSION, gc = GAZE_CHECK) {
     add("Instruction", "instruction", cfg.instruction, { level, block, round: r + 1 });
     add(blockLabel(level), "block", cfg.block, { level, block, round: r + 1 });
   }));
-  if (gc.atEnd) add("Gaze check", "gaze", gazeCheckLength(gc));
+  if (gc.atEnd) {
+    add("Gaze check announcement", "gaze_intro", cfg.gazeIntro);
+    add("Gaze check", "gaze", gazeCheckLength(gc));
+  }
   add("Final rest", "final", cfg.finalRest);
   return phases;
 }

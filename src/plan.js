@@ -19,7 +19,7 @@ export function makePlan(participant, options = {}) {
 
   // the load timeline and everything built on it starts after the prelude
   const shift = (o) => ({ ...o, start: o.start + off });
-  const steps = pre.calibration ? endMessage(visual.steps) : visual.steps;
+  const steps = withTexts(visual.steps, loadPhases, blocks, { calibration: !!pre.calibration });
   return {
     participant, options: opts,
     pre: { duration: off, calibration: pre.calibration },
@@ -29,14 +29,32 @@ export function makePlan(participant, options = {}) {
   };
 }
 
-/** After the calibration, the baseline opens with its end message: its first TEXT.endSeconds are a step of their own
- *  with the text (the same gray), logged as "Baseline (calibration end message)". */
-function endMessage(steps, cfg = TEXT) {
-  const i = steps.findIndex((s) => s.type === "constant" && s.colour === "Baseline");
-  if (i < 0 || steps[i].duration <= cfg.endSeconds) return steps;
-  const b = steps[i];
-  return [...steps.slice(0, i),
-    { ...b, duration: cfg.endSeconds, colour: "Baseline (calibration end message)", text: "calibration_end" },
-    { ...b, step: 2, start: b.start + cfg.endSeconds, duration: b.duration - cfg.endSeconds, change: "text off" },
-    ...steps.slice(i + 1)];
+/**
+ * The texts on the load phases' gray (src/texts.js): `text` is the text's id and `textArgs` its placeholders. The
+ * instructions and the rests carry theirs over the whole phase, as does the gaze check's announcement. The baseline
+ * (after the calibration) and the final rest carry theirs only over their first TEXT.endSeconds, a step of its own
+ * (the same gray) logged as "Baseline (calibration end message)" and "Final rest (text)", so the rest of each stays a
+ * plain gray.
+ */
+function withTexts(steps, phases, blocks, { calibration }, cfg = TEXT) {
+  const count = blocks.length;
+  const out = [];
+  for (const s of steps) {
+    const p = s.type === "constant" ? phases.find((x) => x.label === s.colour && x.start === s.start) : null;
+    if (p?.kind === "instruction") {
+      const digit = blocks.find((b) => b.block === p.block)?.targetDigit ?? null;
+      out.push({ ...s, text: "instruction", textArgs: { block: p.block, blocks: count, level: p.level, digit } });
+    } else if (p?.kind === "rest") {
+      const done = blocks.filter((b) => b.start + b.duration <= p.start).length;
+      out.push({ ...s, text: "block_end", textArgs: { block: done, blocks: count } });
+    } else if (p?.kind === "gaze_intro") {
+      out.push({ ...s, text: "gaze_intro" });
+    } else if ((p?.kind === "baseline" && calibration) || p?.kind === "final") {
+      if (s.duration <= cfg.endSeconds) { out.push(s); continue; }
+      const [text, label] = p.kind === "baseline" ? ["calibration_end", "Baseline (calibration end message)"] : ["final_rest", "Final rest (text)"];
+      out.push({ ...s, duration: cfg.endSeconds, colour: label, text },
+        { ...s, step: 2, start: s.start + cfg.endSeconds, duration: s.duration - cfg.endSeconds, change: "text off" });
+    } else out.push(s);
+  }
+  return out;
 }

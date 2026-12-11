@@ -43,15 +43,15 @@ test("load timeline: six blocks of 3.5 min, each level once per half, the gaze c
     for (const r of rounds) assert.deepEqual([...r].sort(), [0, 1, 2]);
     assert.notEqual(rounds[1][0], rounds[0][2], seed);
     const phases = loadTimeline(seed);
-    // 90 s baseline, 6 × (10 s instruction + 210 s), 5 rests of 20 s, the gaze check, 60 s final rest
-    assert.equal(totalDuration(phases), 90 + 6 * 220 + 5 * 20 + GAZE_S + 60);
+    // 90 s baseline, 6 × (10 s instruction + 210 s), 5 rests of 20 s, the 8 s announcement, the gaze check, 60 s final rest
+    assert.equal(totalDuration(phases), 90 + 6 * 220 + 5 * 20 + 8 + GAZE_S + 60);
     const blocks = phases.filter((p) => p.kind === "block");
     assert.equal(blocks.length, 6);
     assert.ok(blocks.every((b) => b.duration === 210));
     assert.deepEqual(blocks.map((b) => b.level), rounds.flat());
     phases.forEach((p, i) => { if (i) assert.ok(close(p.start, phases[i - 1].start + phases[i - 1].duration)); });
     phases.forEach((p, i) => { if (p.kind === "block") assert.equal(phases[i - 1].kind, "instruction"); });
-    assert.deepEqual(phases.slice(-3).map((p) => p.kind), ["block", "gaze", "final"]);
+    assert.deepEqual(phases.slice(-4).map((p) => p.kind), ["block", "gaze_intro", "gaze", "final"]);
   }
   assert.deepEqual(loadTimeline("DBL007"), loadTimeline("DBL007"));
 });
@@ -110,9 +110,9 @@ test("visual sequence: every block a 60 s reference among five 30 s steps; one g
   assert.notDeepEqual(visualTimeline("DBL003", loadTimeline("DBL003")).blocks, visualTimeline("DBL004", loadTimeline("DBL004")).blocks);
 });
 
-test("the plan lasts about 31.9 min with the calibration, and the n-back has 84 items per block", () => {
+test("the plan lasts 32 min with the calibration, and the n-back has 84 items per block", () => {
   const p = makePlan("DBL001");
-  assert.ok(close(totalDuration(p.phases) / 60, 31.8667, 1e-3));
+  assert.ok(close(totalDuration(p.phases) / 60, 32, 1e-3));
   assert.ok(p.blocks.every((b) => b.items.length === 84));
   assert.ok(close(p.visual.steps.at(-1).start + p.visual.steps.at(-1).duration, totalDuration(p.phases)));
   assert.ok(p.visual.blocks.every((b, i) => close(b.start, p.blocks[i].start)));

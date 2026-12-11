@@ -67,8 +67,10 @@ practice* card (0-, 1- and 2-back with feedback tones, saved in its own folder) 
 13. If the stimulus window leaves full screen (Esc), the session goes on: press F in it to go back. The exit is
     noted in `session.json`.
 
-After the last block comes the second **gaze check** (the tone, then the point through the same 9 places: tell the
-participant beforehand to follow it again), then the final rest.
+After the last block, an 8 s announcement (written and spoken) asks the participant to follow the dot, then comes the
+second **gaze check** (the tone, then the point through the same 9 places), then the final rest. Once the session has
+ended, the field thanks the participant and asks them to wait to be helped out of the headset or the glasses, until the
+next setup.
 
 At the end the *Saving* line confirms the folder on disk. The files are also listed for download, prefixed with
 the folder name.

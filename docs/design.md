@@ -41,33 +41,45 @@ check, scrambled by the participant code as in the calibration presenter (`cwtoo
 code)`). It is saved as `calibration_run_*.csv` in the presenter's run format. No fixation point is shown (as in the
 standalone presenter; until December 2026 this tool showed one).
 
-**The calibration's texts** (December 2026, asked by the Deep Blue team; `src/texts.js`, in the session's language): the
-only texts on the field, light gray (235) on the gray, at most 40° wide, lines 1.6° high, fixed to the head in the
-headset. Before Start, the idle gray shows the instructions (the calibration is starting; follow the dot; then the field
-changes brightness and colour, keep the eyes on the centre and try not to close them; it takes about 5 minutes and the end
-is announced), until the operator starts the session, so the reading time is the participant's and the recording is
-unchanged. After the calibration, the first 10 s of the baseline show "Calibration finished. Now rest and look ahead: the
-task will start shortly." on the same gray (a step of their own in `visual_log.csv`, colour `Baseline (calibration end
-message)`), inside the 30 s the analysis leaves out for the pupil to recover.
+**The texts** (December 2026; the calibration's are the Deep Blue team's, the rest drafted with them and approved on 11
+December; `src/texts.js`, in the session's language): light gray (235) on the gray, at most 40° wide, lines 1.6° high,
+fixed to the head in the headset. None is shown over a block or a gaze check.
+
+| When | Written | Spoken |
+|---|---|---|
+| Before Start (with the calibration) | the calibration's instructions: follow the dot; then the field changes brightness and colour, keep the gaze at the centre and the eyes open; it takes about *N* minutes (the calibration's length, whole minutes) and its end is announced | nothing (the calibration opens silent) |
+| First 10 s of the baseline (after the calibration) | Calibration complete. Now relax. The task will begin shortly. | Calibration complete. |
+| Each instruction (10 s) | Block *k* of 6, then the rule the voice reads | the rule, then "Go!" |
+| Each rest (20 s) | Block finished (*k* of 6). Rest: the next block will begin shortly. | Block finished. |
+| Gaze check announcement (8 s) | All blocks finished. A dot will appear shortly: follow it with your eyes. | Follow the dot with your eyes. |
+| First 10 s of the final rest | Last part: relax and keep your gaze at the centre for one minute. | Last part. |
+| After a completed session, until the next setup | The experiment is over. Thank you! Please wait: we will help you take off the headset (the glasses, on a monitor). | The experiment is over. Thank you! (2.5 s before the end) |
+
+The instructions before Start stay until the operator starts the session, so the reading time is the participant's and the
+recording is unchanged. The baseline's and the final rest's texts are steps of their own in `visual_log.csv` (colours
+`Baseline (calibration end message)` and `Final rest (text)`), on the same gray: the baseline's lie inside the 30 s the
+analysis leaves out for the pupil to recover. A session without the calibration opens its baseline with "Rest." and no
+text.
 
 **Gaze check** (28 s, right after the lead-in): a tone (880 Hz, 0.2 s), 1 s of gray, then a point 1.6° across (white
 centre, black ring) through 9 places, 3 s each, the centre first: in the headset ±15° × ±12° from straight ahead, fixed
 to the head; on a monitor ±0.35 of the screen from its centre. The run file logs each place, so cwtool can check the
 gaze against the point and propose an offset (cwtool open issue 61).
 
-### Load timeline (26.6 min)
+### Load timeline (26.8 min)
 
 | Phase | Length | |
 |---|---|---|
 | Baseline | 90 s | gray 128: about 30 s for the pupil to recover from the calibration, then the reference the compensated ΔPD is aligned on (cwtool's `baseline_events` = `Baseline`) |
-| Instruction | 10 s | the next block's level (and for 0-back its target digit) |
+| Instruction | 10 s | the next block's number and rule (for 0-back its target digit), written and spoken |
 | Block 1 to 3 | 3.5 min each | 0-, 1- and 2-back, in a seeded order (the first half) |
-| Rest | 20 s | between blocks |
+| Rest | 20 s | between blocks, the block just finished written |
 | Block 4 to 6 | 3.5 min each | the three levels again, in another seeded order (the second half) |
+| Gaze check announcement | 8 s | written and spoken, on gray 128 |
 | Gaze check | 28 s | the second gaze check, as at the start, on gray 128 |
 | Final rest | 1 min | |
 
-In total 1.5 + 6 × (10 s + 3.5 min) + 5 × 20 s + 28 s + 1 min = 26.6 min, and 31.9 min with the calibration.
+In total 1.5 + 6 × (10 s + 3.5 min) + 5 × 20 s + 8 s + 28 s + 1 min = 26.8 min, and 32.0 min with the calibration.
 
 **Order.** Each half is a permutation of the three levels, seeded by the code (the calibration presenter's
 xmur3/mulberry32 seeding). The second half does not start with the level that ended the first.
@@ -158,22 +170,30 @@ sample, so the onset logged is the onset of speech. All clips are equally loud (
 below −1 dBFS), saved as 16-bit WAV, because compressed formats add encoder delay and would shift the onsets. You
 judge the quality before the clips are used.
 
+The sentences are those of `src/texts.js` (the tool reads them with Node), so the voice says what the field shows;
+a test checks the clips' texts against it.
+
 | Phrase | English | Italiano |
 |---|---|---|
-| Baseline, rests | Rest. | Riposo. |
-| 0-back | Zero back. Press when you hear the number *five*. | Zero indietro. Premi quando senti il numero *cinque*. |
-| 1-back | One back. Press when a number is the same as the one just before. | Uno indietro. Premi quando un numero è uguale a quello appena prima. |
-| 2-back | Two back. Press when a number is the same as the one two numbers ago. | Due indietro. Premi quando un numero è uguale a quello di due numeri fa. |
-| 3-back (not used) | Three back. Press when a number is the same as the one three numbers ago. | Tre indietro. Premi quando un numero è uguale a quello di tre numeri fa. |
+| Baseline after the calibration | Calibration complete. | Calibrazione completata. |
+| Baseline without the calibration | Rest. | Riposo. |
+| 0-back | Zero back. Press the button when you hear the number *five*. | Zero indietro. Premi il pulsante quando senti il numero *cinque*. |
+| 1-back | One back. Press the button when the number is the same as the one just before. | Uno indietro. Premi il pulsante quando il numero è uguale a quello appena prima. |
+| 2-back | Two back. Press the button when the number is the same as the one two numbers before. | Due indietro. Premi il pulsante quando il numero è uguale a quello di due numeri prima. |
+| 3-back (not used) | Three back. Press the button when the number is the same as the one three numbers before. | Tre indietro. Premi il pulsante quando il numero è uguale a quello di tre numeri prima. |
 | Start cue | Go! | Via! |
-| End | The end. Thank you. | Fine esperimento. |
+| Rests | Block finished. | Blocco terminato. |
+| Gaze check announcement | Follow the dot with your eyes. | Segui il pallino con lo sguardo. |
+| Final rest | Last part. | Ultima parte. |
+| End | The experiment is over. Thank you! | L'esperimento è terminato. Grazie! |
+| End of the practice | Practice finished. | Prova terminata. |
 
 The nine 0-back instructions are synthesised whole, one per target digit, so the digit is spoken with the
 sentence's own intonation.
 
 **When the cues play** (on the session clock, which stops while paused):
 
-- the rest phrase 0.3 s into the baseline, every rest and the final rest;
+- each phase's own phrase 0.3 s into the baseline, every rest, the gaze check's announcement and the final rest;
 - the next block's instruction 0.3 s into its instruction phase;
 - the start cue 1.25 s before the block;
 - the digits from the block's start, one every 2.5 s;

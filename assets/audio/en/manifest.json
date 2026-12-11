@@ -4,7 +4,7 @@
  "description": "American English, female",
  "model": "Kokoro-82M v1.0 (hexgrad/Kokoro-82M, Apache 2.0), ONNX export of kokoro-onnx",
  "phonemiser": "espeak-ng, language en-us",
- "generated": "2026-10-15",
+ "generated": "2026-12-11",
  "sample_rate": 24000,
  "target_rms_dbfs": -23.0,
  "clips": {
@@ -89,6 +89,114 @@
    "peak_limited": false,
    "trimmed_lead_s": 0.3901
   },
+  "back_0_1": {
+   "text": "Zero back. Press the button when you hear the number one.",
+   "file": "back_0_1.wav",
+   "duration_s": 2.82,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -6.05,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3
+  },
+  "back_0_2": {
+   "text": "Zero back. Press the button when you hear the number two.",
+   "file": "back_0_2.wav",
+   "duration_s": 2.7996,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -6.4,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3004
+  },
+  "back_0_3": {
+   "text": "Zero back. Press the button when you hear the number three.",
+   "file": "back_0_3.wav",
+   "duration_s": 2.8,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -5.96,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3
+  },
+  "back_0_4": {
+   "text": "Zero back. Press the button when you hear the number four.",
+   "file": "back_0_4.wav",
+   "duration_s": 2.87,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -5.98,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3
+  },
+  "back_0_5": {
+   "text": "Zero back. Press the button when you hear the number five.",
+   "file": "back_0_5.wav",
+   "duration_s": 2.91,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -6.37,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.31
+  },
+  "back_0_6": {
+   "text": "Zero back. Press the button when you hear the number six.",
+   "file": "back_0_6.wav",
+   "duration_s": 2.87,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -5.57,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.31
+  },
+  "back_0_7": {
+   "text": "Zero back. Press the button when you hear the number seven.",
+   "file": "back_0_7.wav",
+   "duration_s": 2.91,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -6.27,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.31
+  },
+  "back_0_8": {
+   "text": "Zero back. Press the button when you hear the number eight.",
+   "file": "back_0_8.wav",
+   "duration_s": 2.82,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -5.91,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3
+  },
+  "back_0_9": {
+   "text": "Zero back. Press the button when you hear the number nine.",
+   "file": "back_0_9.wav",
+   "duration_s": 2.81,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -5.78,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3
+  },
+  "back_1": {
+   "text": "One back. Press the button when the number is the same as the one just before.",
+   "file": "back_1.wav",
+   "duration_s": 4.11,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -6.42,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.32
+  },
+  "back_2": {
+   "text": "Two back. Press the button when the number is the same as the one two numbers before.",
+   "file": "back_2.wav",
+   "duration_s": 4.4962,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -5.7,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3038
+  },
+  "back_3": {
+   "text": "Three back. Press the button when the number is the same as the one three numbers before.",
+   "file": "back_3.wav",
+   "duration_s": 4.75,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -5.58,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3
+  },
   "rest": {
    "text": "Rest.",
    "file": "rest.wav",
@@ -96,116 +204,43 @@
    "rms_dbfs": -23.0,
    "peak_dbfs": -9.8,
    "peak_limited": false,
-   "trimmed_lead_s": 0.3811,
-   "regenerated": "2026-12-07 (no dot: the design has no fixation marker)"
+   "trimmed_lead_s": 0.3811
   },
-  "back_0_1": {
-   "text": "Zero back. Press when you hear the number one.",
-   "file": "back_0_1.wav",
-   "duration_s": 2.4891,
+  "calibration_end": {
+   "text": "Calibration complete.",
+   "file": "calibration_end.wav",
+   "duration_s": 1.267,
    "rms_dbfs": -23.0,
-   "peak_dbfs": -5.61,
+   "peak_dbfs": -6.88,
    "peak_limited": false,
-   "trimmed_lead_s": 0.3209
+   "trimmed_lead_s": 0.303
   },
-  "back_0_2": {
-   "text": "Zero back. Press when you hear the number two.",
-   "file": "back_0_2.wav",
-   "duration_s": 2.4596,
+  "block_end": {
+   "text": "Block finished.",
+   "file": "block_end.wav",
+   "duration_s": 0.8,
    "rms_dbfs": -23.0,
-   "peak_dbfs": -5.28,
+   "peak_dbfs": -9.86,
    "peak_limited": false,
-   "trimmed_lead_s": 0.3004
+   "trimmed_lead_s": 0.36
   },
-  "back_0_3": {
-   "text": "Zero back. Press when you hear the number three.",
-   "file": "back_0_3.wav",
-   "duration_s": 2.5197,
+  "gaze_intro": {
+   "text": "Follow the dot with your eyes.",
+   "file": "gaze_intro.wav",
+   "duration_s": 1.3898,
    "rms_dbfs": -23.0,
-   "peak_dbfs": -5.64,
+   "peak_dbfs": -5.94,
    "peak_limited": false,
-   "trimmed_lead_s": 0.3203
+   "trimmed_lead_s": 0.2902
   },
-  "back_0_4": {
-   "text": "Zero back. Press when you hear the number four.",
-   "file": "back_0_4.wav",
-   "duration_s": 2.5179,
+  "final_rest": {
+   "text": "Last part.",
+   "file": "final_rest.wav",
+   "duration_s": 0.767,
    "rms_dbfs": -23.0,
-   "peak_dbfs": -5.22,
+   "peak_dbfs": -9.34,
    "peak_limited": false,
-   "trimmed_lead_s": 0.3121
-  },
-  "back_0_5": {
-   "text": "Zero back. Press when you hear the number five.",
-   "file": "back_0_5.wav",
-   "duration_s": 2.5797,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -5.48,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3203
-  },
-  "back_0_6": {
-   "text": "Zero back. Press when you hear the number six.",
-   "file": "back_0_6.wav",
-   "duration_s": 2.5396,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -5.12,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3204
-  },
-  "back_0_7": {
-   "text": "Zero back. Press when you hear the number seven.",
-   "file": "back_0_7.wav",
-   "duration_s": 2.5991,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -5.45,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3209
-  },
-  "back_0_8": {
-   "text": "Zero back. Press when you hear the number eight.",
-   "file": "back_0_8.wav",
-   "duration_s": 2.4296,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -5.01,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3004
-  },
-  "back_0_9": {
-   "text": "Zero back. Press when you hear the number nine.",
-   "file": "back_0_9.wav",
-   "duration_s": 2.5189,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -5.32,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3211
-  },
-  "back_1": {
-   "text": "One back. Press when a number is the same as the one just before.",
-   "file": "back_1.wav",
-   "duration_s": 3.5997,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -6.57,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3103
-  },
-  "back_2": {
-   "text": "Two back. Press when a number is the same as the one two numbers ago.",
-   "file": "back_2.wav",
-   "duration_s": 3.7155,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -6.08,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3045
-  },
-  "back_3": {
-   "text": "Three back. Press when a number is the same as the one three numbers ago.",
-   "file": "back_3.wav",
-   "duration_s": 3.8999,
-   "rms_dbfs": -23.0,
-   "peak_dbfs": -5.95,
-   "peak_limited": false,
-   "trimmed_lead_s": 0.3201
+   "trimmed_lead_s": 0.373
   },
   "start": {
    "text": "Go!",
@@ -217,13 +252,22 @@
    "trimmed_lead_s": 0.3907
   },
   "end": {
-   "text": "The end. Thank you.",
+   "text": "The experiment is over. Thank you!",
    "file": "end.wav",
-   "duration_s": 1.1892,
+   "duration_s": 2.009,
    "rms_dbfs": -23.0,
-   "peak_dbfs": -8.16,
+   "peak_dbfs": -7.83,
    "peak_limited": false,
-   "trimmed_lead_s": 0.3508
+   "trimmed_lead_s": 0.331
+  },
+  "practice_end": {
+   "text": "Practice finished.",
+   "file": "practice_end.wav",
+   "duration_s": 0.9347,
+   "rms_dbfs": -23.0,
+   "peak_dbfs": -7.55,
+   "peak_limited": false,
+   "trimmed_lead_s": 0.3453
   }
  }
 }

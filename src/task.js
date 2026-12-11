@@ -13,6 +13,11 @@ import { outcome, score } from "./nback.js";
 /** When the spoken phrases sit in their phases (s from the phase start, or from its end when negative). */
 export const CUE_TIMES = { phrase: 0.3, start: -1.25, end: -2.5 };
 
+/** The phrase that opens each kind of phase (src/texts.js SPOKEN); the baseline opens with the calibration's end
+ *  phrase after the calibration, with the rest phrase otherwise. The calibration itself opens silent: its instructions
+ *  are on the field before Start. */
+const OPENING = { rest: "block_end", gaze_intro: "gaze_intro", final: "final_rest", practice_end: "practice_end" };
+
 /** Keys that count as a response: Space, Enter, and the keys presentation clickers send. */
 export const RESPONSE_KEYS = new Set([" ", "Enter", "PageDown", "PageUp", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "b", "B", "."]);
 
@@ -21,9 +26,9 @@ export const keySource = (e) => `key ${e.key === " " ? "Space" : e.key}`;
 
 /**
  * Every audio cue of a plan, in time order: `{ e, id, kind, phase, block?, item? }`, with `e` on the session clock.
- * Each rest (and the baseline and final rest) opens with the rest phrase; each instruction with the next block's
- * instruction and ends with the start cue; each block plays its digits, one every `soa` seconds from its start;
- * the session ends with the end phrase.
+ * The baseline, each rest, the gaze check's announcement and the final rest open with their phrase (OPENING); each
+ * instruction with the next block's rule and ends with the start cue; each block plays its digits, one every `soa`
+ * seconds from its start; the session ends with the end phrase, and the practice with its own.
  */
 /** The key of a block: the practice blocks are numbered from 1 as well, so they get their own keys. */
 export const blockKey = (b) => (b.practice ? `p${b.block}` : b.block);
@@ -31,11 +36,12 @@ export const blockKey = (b) => (b.practice ? `p${b.block}` : b.block);
 export function audioCues(plan, cfg = NBACK) {
   const cues = [];
   const blocks = new Map([...plan.blocks, ...(plan.practiceBlocks ?? [])].map((b) => [blockKey(b), b]));
+  const calibrated = plan.phases.some((p) => p.kind === "calibration");
   for (const p of plan.phases) {
     const end = p.start + p.duration;
     const key = blockKey(p);
-    if (["baseline", "rest", "final", "calibration"].includes(p.kind)) cues.push({ e: p.start + CUE_TIMES.phrase, id: "rest", kind: "phrase", phase: p.label });
-    if (p.kind === "practice_end") cues.push({ e: p.start + CUE_TIMES.phrase, id: "end", kind: "phrase", phase: p.label });
+    const opening = p.kind === "baseline" ? (calibrated ? "calibration_end" : "rest") : OPENING[p.kind];
+    if (opening) cues.push({ e: p.start + CUE_TIMES.phrase, id: opening, kind: "phrase", phase: p.label });
     if (p.kind === "instruction" || p.kind === "practice_instruction") {
       const b = blocks.get(key);
       cues.push({ e: p.start + CUE_TIMES.phrase, id: p.level === 0 ? `back_0_${b.targetDigit}` : `back_${p.level}`, kind: "phrase", phase: p.label, block: key });

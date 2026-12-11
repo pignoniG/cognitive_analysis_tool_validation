@@ -249,3 +249,14 @@ Each issue says where it is, why it matters, what the presenter currently does a
 - **Read in cwtool (7 December 2026, cwtool open issue 71):** cwtool checks the end check as a second gaze check, reports
   the drift between the two offsets, and when it is at most 2° moves the session's offset linearly between them.
 - **Status:** done in cwtool (the 2° limit to be checked on the pilots).
+
+### 19. The texts ask for the gaze at the centre, though the design leaves the gaze free
+- **Where:** `src/texts.js` (`calibration_intro`, `final_rest`); the design's free gaze (issue 17, no fixation marker).
+- **Problem (11 December 2026):** the texts approved on 11 December (the calibration's from the Deep Blue team) ask the
+  participant to keep the gaze at the centre of the screen during the calibration's light steps and the final rest,
+  while the session shows no fixation marker and the blocks and rests leave the gaze free (issue 17 removed the dot from
+  the rest phrase for this reason). Nothing marks the centre, so where the gaze rests is the participant's guess, and
+  the instruction holds for two parts of the recording and not the others.
+- **Now:** the texts are as approved; the gaze is recorded throughout, so where it actually rested can be checked on the
+  pilots.
+- **Status:** open (to decide: keep the centre in the texts, or leave the gaze free there too).

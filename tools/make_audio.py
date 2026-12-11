@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import urllib.request
 import wave
@@ -56,30 +57,21 @@ DIGITS = {
 
 
 def phrases(lang: str) -> dict[str, str]:
-    """Every clip of a language: id -> text."""
-    d = DIGITS[lang]
-    out = {f"digit_{i + 1}": f"{w.capitalize()}." for i, w in enumerate(d)}
-    if lang == "it":
-        out |= {
-            "rest": "Riposo.",
-            **{f"back_0_{i + 1}": f"Zero indietro. Premi quando senti il numero {w}." for i, w in enumerate(d)},
-            "back_1": "Uno indietro. Premi quando un numero è uguale a quello appena prima.",
-            "back_2": "Due indietro. Premi quando un numero è uguale a quello di due numeri fa.",
-            "back_3": "Tre indietro. Premi quando un numero è uguale a quello di tre numeri fa.",
-            "start": "Via!",
-            "end": "Fine esperimento.",
-        }
-    else:
-        out |= {
-            "rest": "Rest.",
-            **{f"back_0_{i + 1}": f"Zero back. Press when you hear the number {w}." for i, w in enumerate(d)},
-            "back_1": "One back. Press when a number is the same as the one just before.",
-            "back_2": "Two back. Press when a number is the same as the one two numbers ago.",
-            "back_3": "Three back. Press when a number is the same as the one three numbers ago.",
-            "start": "Go!",
-            "end": "The end. Thank you.",
-        }
-    return out
+    """Every clip of a language: id -> text. The sentences are those of src/texts.js (read with Node), so the voice
+    says exactly what the field shows: the digits, the rule of each level (each 0-back target named), and the phrases."""
+    script = (
+        "const t = await import(process.argv[1]);"
+        "const l = process.argv[2], out = {};"
+        "t.DIGIT_WORDS[l].forEach((w, i) => { out[`digit_${i + 1}`] = w[0].toUpperCase() + w.slice(1) + '.'; });"
+        "for (const lv of Object.keys(t.RULES[l]).map(Number)) {"
+        "  if (lv === 0) for (let d = 1; d <= 9; d++) out[`back_0_${d}`] = t.ruleSpoken(0, l, d);"
+        "  else out[`back_${lv}`] = t.ruleSpoken(lv, l); }"
+        "Object.assign(out, t.SPOKEN[l]);"
+        "console.log(JSON.stringify(out));"
+    )
+    url = (ROOT / "src" / "texts.js").as_uri()
+    res = subprocess.run(["node", "--input-type=module", "-e", script, url, lang], capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
 
 
 TARGET_RMS_DB = -23.0     # loudness of the speech in every clip

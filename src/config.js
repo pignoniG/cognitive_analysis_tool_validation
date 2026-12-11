@@ -7,6 +7,7 @@ export const SESSION = {
   instruction: 10,      // spoken instruction before each block
   block: 210,           // one n-back block: the 60 s gray reference and five 30 s field steps
   rest: 20,             // between a block and the next instruction
+  gazeIntro: 8,         // the announcement before the second gaze check (its text and phrase; the gaze check's tone follows)
   finalRest: 60,
   levels: [0, 1, 2],    // n of the n-back
   rounds: 2,            // two halves, each one permutation of the levels: every level twice, once per half
@@ -90,9 +91,10 @@ export const GAZE_CHECK = {
   cueSeconds: 1, cueHz: 880, cueLength: 0.2,
 };
 
-// The texts on the field (src/texts.js): the calibration's instructions before Start, its end message over the first
-// endSeconds of the baseline. Head-locked in the headset, centred on the monitor; widthDeg wide at most (less on a monitor
-// too narrow for it), light on the gray.
+// The texts on the field (src/texts.js): the calibration's instructions before Start; the calibration's end message and
+// the final rest's text over the first endSeconds of the baseline and of the final rest; the instruction and the rest
+// texts over their whole phases; the end text after the session. Head-locked in the headset, centred on the monitor;
+// widthDeg wide at most (less on a monitor too narrow for it), light on the gray.
 export const TEXT = {
   endSeconds: 10,
   widthDeg: 40,

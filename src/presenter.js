@@ -105,7 +105,8 @@ export class Presenter {
   textOf(step) {
     if (!step?.text) return null;
     const calibration = this.plan?.pre?.calibration;
-    return textLines(step.text, this.config?.language, { minutes: calibration ? Math.round(calibration.duration / 60) : null });
+    return textLines(step.text, this.config?.language, { ...step.textArgs, mode: this.mode,
+      minutes: calibration ? Math.round(calibration.duration / 60) : null });
   }
 
   /** Before Start: the idle gray, with the calibration's instructions when the session opens with it. */
@@ -225,7 +226,8 @@ export class Presenter {
   async finish(summary) {
     const { sink } = this;
     this.task.end(summary.end_unix_ms - performance.timeOrigin, summary.status === "completed");
-    this.stage.show(IDLE);
+    // the end text stays on the gray until the next setup (an aborted session ends on the plain gray)
+    this.stage.show(IDLE, { text: summary.status === "completed" ? this.textOf({ text: "session_end" }) : null });
     if (sink.server) await this.clock.measure("end", summary.session_s, 8);
     this.emit({ type: "clock", clock: this.clock.summary() });
     if (this.calibration && !this.calibration.empty) sink.write(this.files.calibration, this.calibration.csv(true));

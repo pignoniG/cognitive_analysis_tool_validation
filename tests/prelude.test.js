@@ -41,7 +41,7 @@ test("a plan puts the calibration before the session, on one clock", () => {
   assert.equal(plan.phases[1].start, 314);
   let t = 0;
   for (const p of plan.phases) { assert.ok(Math.abs(p.start - t) < 1e-9, `${p.label} starts at ${p.start}, expected ${t}`); t += p.duration; }
-  assert.equal(t, 314 + 1598);                      // 31:52
+  assert.equal(t, 314 + 1606);                      // 32:00
   // the visual steps cover the recording without gaps or overlaps, and the real ones start after the calibration
   let s = 0;
   for (const st of plan.visual.steps) { assert.ok(Math.abs(st.start - s) < 0.06, `${st.type} step at ${st.start}, expected ${s}`); s = st.start + st.duration; }
@@ -66,7 +66,7 @@ test("a plan puts the calibration before the session, on one clock", () => {
 test("the calibration can be left out; the session is the same, only shifted", () => {
   const bare = makePlan("P01", { calibration: false });
   assert.equal(bare.phases[0].kind, "baseline");
-  assert.equal(bare.phases.reduce((n, p) => n + p.duration, 0), 1598);
+  assert.equal(bare.phases.reduce((n, p) => n + p.duration, 0), 1606);
   assert.equal(bare.visual.steps[0].start, 0);
   const full = makePlan("P01");
   // the session itself is the same with and without the calibration: only shifted
@@ -89,7 +89,7 @@ test("the practice plan: each level once, the end phrase, its own cues", () => {
   for (const p of plan.phases) { assert.equal(p.start, t); t += p.duration; }
   const cues = audioCues(plan);
   assert.equal(cues.filter((c) => c.kind === "digit").length, 3 * PRACTICE.items);
-  assert.equal(cues.at(-1).id, "end");
+  assert.equal(cues.at(-1).id, "practice_end");
   for (const lang of ["it", "en"]) {
     const m = JSON.parse(readFileSync(new URL(`../assets/audio/${lang}/manifest.json`, import.meta.url))).clips;
     for (const c of cues) assert.ok(m[c.id], `${lang}: ${c.id}`);
@@ -133,7 +133,7 @@ test("a full recording: calibration, then the session; the calibration run file 
   const cal = new CalibrationRun(plan.pre.calibration, { participant: "P01", mode: "screen", runId: "t", tool: "test" }, { time_zone: "UTC" });
   const { run, task, sink } = simulate(plan, { onStepClosed: (st, a, b, why) => { cal.step(st, a, b, why); } });
   assert.equal(run.summary.status, "completed");
-  assert.ok(Math.abs(run.summary.session_s - 1912) < 0.05);
+  assert.ok(Math.abs(run.summary.session_s - 1920) < 0.05);
 
   const ev = sink.files.get("ev.csv").trim().split("\n").map((l) => l.split(","));
   assert.deepEqual(ev.slice(1, 4).map((r) => r[0]), ["Calibration", "Baseline", "Instruction"]);
@@ -198,7 +198,7 @@ test("the gaze check is placed as the calibration presenter places it", () => {
 test("the gaze check at the end has a run file of its own, gaze rows only", () => {
   const plan = makePlan("P01");
   const gazePhase = plan.phases.find((p) => p.kind === "gaze");
-  assert.deepEqual(plan.phases.slice(-3).map((p) => p.kind), ["block", "gaze", "final"]);
+  assert.deepEqual(plan.phases.slice(-4).map((p) => p.kind), ["block", "gaze_intro", "gaze", "final"]);
   const own = plan.visual.steps.filter((st) => st.type === "gaze_check");
   const end = new CalibrationRun({ steps: [], gaze: own.filter((st) => st.gaze).map((st) => st.gaze), gazeSeconds: GAZE_CHECK.seconds,
     cueSeconds: GAZE_CHECK.cueSeconds, leadIn: 0, leadGray: 128, firstStepStart: gazePhase.start },
@@ -231,9 +231,10 @@ test("after the calibration, the baseline opens with its end message for TEXT.en
   // the steps still cover the session back to back
   const steps = plan.visual.steps;
   for (let k = 1; k < steps.length; k++) assert.ok(Math.abs(steps[k].start - (steps[k - 1].start + steps[k - 1].duration)) < 1e-9);
-  // without the calibration, no message
+  // without the calibration, no message on the baseline
   const plain = makePlan("DBL001", { calibration: false });
-  assert.equal(plain.visual.steps.filter((s) => s.text).length, 0);
+  assert.equal(plain.visual.steps.filter((s) => s.text === "calibration_end" || s.colour?.startsWith("Baseline (")).length, 0);
+  assert.equal(plain.visual.steps.filter((s) => s.colour === "Baseline").length, 1);
   // the texts, in both languages, with the calibration's length
   const minutes = Math.round(plan.pre.calibration.duration / 60);
   assert.equal(minutes, 5);
